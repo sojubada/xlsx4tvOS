@@ -33,7 +33,7 @@ until 저장했습니다
 key ctrl+w
 until 새 문서
 tap 새 문서
-until 시트1
+until 빈 칸
 type hello new
 key enter
 type 12

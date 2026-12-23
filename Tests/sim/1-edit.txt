@@ -33,7 +33,7 @@ wait 0.8
 field 0 B8
 tap 확인
 type =SUM(
-drag 330 215 330 280
+drag 365 248 365 331
 shot 05-point
 type )
 key enter
@@ -66,17 +66,17 @@ wait 1
 key ctrl+y
 wait 1
 shot 09-paste
-dclick 330 215
+dclick 365 207
 wait 0.4
 shot 10-edit-in-cell
 key esc
-rclick 330 215
+rclick 365 207
 expect 칸 색
 key esc
 wait 1
 key ctrl+pgdn
 wait 0.6
-expect 다른 시트 참조
+expect A1
 shot 11-sheet2
 key ctrl+s
 until 사본으로 저장

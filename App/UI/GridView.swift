@@ -8,7 +8,7 @@ final class GridView: UIView {
     var book: SheetBook
     private(set) var sheet = 0
     private(set) var info = ASSheetInfo()
-    var zoom: CGFloat = 2 { didSet { images.removeAll(); clampScroll(); setNeedsDisplay(); onMove?() } }
+    var zoom: CGFloat = 2.75 { didSet { images.removeAll(); clampScroll(); setNeedsDisplay(); onMove?() } }
     var dark = false { didSet { images.removeAll(); setNeedsDisplay() } }
     /// 엔진이 다시 계산하는 동안 먼저 보여 줄 값.
     var pending: [String: String] = [:] { didSet { setNeedsDisplay() } }

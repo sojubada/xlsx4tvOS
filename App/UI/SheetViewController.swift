@@ -11,7 +11,8 @@ final class SheetViewController: EditorViewController {
     private var generation = 0
     private var lastFind = ""
     private var clip: (cells: [[Workbook.Clip]], cut: Bool, sheet: Int)?
-    private static let steps: [CGFloat] = [0.8, 1, 1.25, 1.5, 1.75, 2, 2.35, 2.75, 3.25, 4]
+    /// 3m 거리에서 읽히는 크기(2.75)를 100% 로 친다.
+    private static let steps: [CGFloat] = [1, 1.3, 1.6, 2, 2.35, 2.75, 3.25, 3.9, 4.6]
     private var zoomStep = 5
 
     init(wb: Workbook, book: SheetBook, ref: DocumentRef) {
@@ -77,7 +78,7 @@ final class SheetViewController: EditorViewController {
         func t(_ d: Double) -> String { let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 4; return f.string(from: NSNumber(value: d)) ?? "\(d)" }
         return "합계 \(t(sum))   ·   평균 \(t(sum / Double(nums)))   ·   숫자 \(nums)칸"
     }
-    override var statusRightText: String { (editor.map { ($0.model.hangulMode ? "가 한글" : "A 영문") + "   ·   입력 중" } ?? "") + "   \(Int(grid.zoom * 50))%" }
+    override var statusRightText: String { (editor.map { ($0.model.hangulMode ? "가 한글" : "A 영문") + "   ·   입력 중" } ?? "") + "   \(Int((grid.zoom / 2.75 * 100).rounded()))%" }
     override func refresh() {
         super.refresh()
         let s = grid.selection

@@ -20,7 +20,7 @@
 {
 "name": "열기",
 "press": "select",
-"waitFor": "인건비",
+"waitFor": "항목",
 "timeout": 30,
 "wait": 2,
 "shot": "r1-open"
@@ -53,20 +53,21 @@
 "name": "도구 막대로",
 "press": "playPause",
 "waitFor": "[도구]",
-"focus": "*",
+"focus": "저장",
 "shot": "r3-tools"
 },
 {
 "name": "도구 고르기",
 "press": "right",
-"times": 2,
-"focus": "*"
+"times": 1,
+"focus": "굵게",
+"shot": "r3b-tools"
 },
 {
 "name": "메뉴 단추: 문서로",
 "press": "menu",
 "gone": "[도구]",
-"waitFor": "인건비"
+"waitFor": "C2"
 },
 {
 "name": "배경 전환 후 유지",
