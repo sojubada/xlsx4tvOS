@@ -34,6 +34,7 @@ key ctrl+w
 until 새 문서
 tap 새 문서
 until 빈 칸
+wait 2
 type hello new
 key enter
 type 12
