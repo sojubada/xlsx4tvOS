@@ -4,7 +4,7 @@ set -euo pipefail
 CRATE=argosheet
 K=$1; OUT="$PWD/prebuilt/$K/lib$CRATE.a"
 if [ ! -s "$OUT" ]; then
-  if [ "$K" = sim ]; then T=aarch64-apple-tvos-sim; SDK=appletvsimulator; else T=aarch64-apple-tvos; SDK=appletvos; fi
+  if [ "$K" = sim ]; then T=aarch64-apple-tvos-sim; [ "$(uname -m)" = x86_64 ] && T=x86_64-apple-tvos; SDK=appletvsimulator; else T=aarch64-apple-tvos; SDK=appletvos; fi
   rustup toolchain install nightly --profile minimal --component rust-src
   export SDKROOT="$(xcrun --sdk $SDK --show-sdk-path)" TVOS_DEPLOYMENT_TARGET=16.0 CARGO_TARGET_DIR="$HOME/cargo-$CRATE"
   # 표준 라이브러리까지 같이 짓는다(tvOS 는 Tier 3). panic_unwind: 문서 하나가 깨져도 앱이 죽지 않게 잡는다.
