@@ -1,0 +1,2 @@
+argosheet — sojubada/argo (MIT, Copyright (c) 2026 Rob (sojubada)) rust/argosheet 에서 옮김.
+고친 것: 편집할 빈 행·열이 보이도록 쓰던 범위보다 넓게 축을 잡는다(parse.rs axis_cols/axis_rows).

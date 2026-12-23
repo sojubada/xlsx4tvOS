@@ -1,0 +1,86 @@
+until 새 문서
+shot 01-home
+tap 이 기기
+until 1-sample.xlsx
+tap 1-sample
+until 인건비
+wait 1
+shot 02-open
+# 숫자를 치면 수식이 다시 계산된다: 1,200 → 2000, 합계 3,750 → 4,550
+key right down
+expect B2
+type 2000
+shot 03-typing
+key enter
+wait 1.5
+expect 4,550
+shot 04-recalc
+# 한글
+key ctrl+g
+wait 0.8
+field 0 A8
+tap 확인
+wait 0.4
+key han
+type gksrmf dlqfur
+key enter
+key han
+wait 1.2
+expect 한글 입력
+# 수식을 마우스로 짓기
+key ctrl+g
+wait 0.8
+field 0 B8
+tap 확인
+type =SUM(
+drag 330 215 330 280
+shot 05-point
+type )
+key enter
+wait 1.5
+shot 06-formula
+# 서식과 고르기
+key ctrl+home
+key shift+right shift+right shift+right shift+down
+shot 07-select
+key ctrl+b
+wait 1.2
+key f10
+wait 0.6
+shot 08-tools
+key esc
+# 복사 → 붙이기(참조 옮기기)
+key ctrl+g
+wait 0.8
+field 0 E2
+tap 확인
+key ctrl+c
+key ctrl+g
+wait 0.8
+field 0 E10
+tap 확인
+key ctrl+v
+wait 1.2
+key ctrl+z
+wait 1
+key ctrl+y
+wait 1
+shot 09-paste
+dclick 330 215
+wait 0.4
+shot 10-edit-in-cell
+key esc
+rclick 330 215
+expect 칸 색
+key esc
+wait 1
+key ctrl+pgdn
+wait 0.6
+expect 다른 시트 참조
+shot 11-sheet2
+key ctrl+s
+until 사본으로 저장
+tap 사본으로 저장
+until 저장했습니다
+key ctrl+w
+until 최근 문서

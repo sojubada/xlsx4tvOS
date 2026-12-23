@@ -1,0 +1,492 @@
+import UIKit
+
+/// 계산 편집 화면 — 위에 입력줄, 가운데 모눈, 아래 시트 이름표.
+final class SheetViewController: EditorViewController {
+    private let wb: Workbook
+    private let grid: GridView
+    private let tabs = SheetTabs(frame: .zero)
+    private let line = UIView(), addr = UILabel(), content = UILabel()
+    private var editor: (view: FlowView, model: TextEditorModel, cell: GridView.Cell, fresh: Bool)?
+    private var box = UIView()
+    private var generation = 0
+    private var lastFind = ""
+    private var clip: (cells: [[Workbook.Clip]], cut: Bool, sheet: Int)?
+    private static let steps: [CGFloat] = [0.8, 1, 1.25, 1.5, 1.75, 2, 2.35, 2.75, 3.25, 4]
+    private var zoomStep = 5
+
+    init(wb: Workbook, book: SheetBook, ref: DocumentRef) {
+        self.wb = wb; grid = GridView(book: book)
+        super.init(ref: ref)
+    }
+    required init?(coder: NSCoder) { fatalError("쓰지 않음") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        line.backgroundColor = Theme.panel
+        addr.font = Theme.font(24, .heavy); addr.textColor = Theme.ink; addr.backgroundColor = Theme.accent; addr.textAlignment = .center; addr.adjustsFontSizeToFitWidth = true
+        content.font = Theme.font(24, .semibold); content.textColor = Theme.text; content.lineBreakMode = .byTruncatingTail
+        for v in [grid, line, tabs] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false; stage.addSubview(v) }
+        for v in [addr, content] { v.translatesAutoresizingMaskIntoConstraints = false; line.addSubview(v) }
+        NSLayoutConstraint.activate([
+            line.topAnchor.constraint(equalTo: stage.topAnchor), line.leadingAnchor.constraint(equalTo: stage.leadingAnchor), line.trailingAnchor.constraint(equalTo: stage.trailingAnchor), line.heightAnchor.constraint(equalToConstant: 42),
+            addr.leadingAnchor.constraint(equalTo: line.leadingAnchor, constant: 40), addr.widthAnchor.constraint(equalToConstant: 150), addr.topAnchor.constraint(equalTo: line.topAnchor, constant: 4), addr.bottomAnchor.constraint(equalTo: line.bottomAnchor, constant: -4),
+            content.leadingAnchor.constraint(equalTo: addr.trailingAnchor, constant: 18), content.trailingAnchor.constraint(equalTo: line.trailingAnchor, constant: -40), content.centerYAnchor.constraint(equalTo: line.centerYAnchor),
+            grid.topAnchor.constraint(equalTo: line.bottomAnchor), grid.leadingAnchor.constraint(equalTo: stage.leadingAnchor), grid.trailingAnchor.constraint(equalTo: stage.trailingAnchor), grid.bottomAnchor.constraint(equalTo: tabs.topAnchor),
+            tabs.leadingAnchor.constraint(equalTo: stage.leadingAnchor), tabs.trailingAnchor.constraint(equalTo: stage.trailingAnchor), tabs.bottomAnchor.constraint(equalTo: stage.bottomAnchor), tabs.heightAnchor.constraint(equalToConstant: 40),
+        ])
+        grid.dark = UserDefaults.standard.bool(forKey: "sheet.dark")
+        grid.onMove = { [weak self] in self?.placeEditor(); self?.refresh() }
+        tabs.tabs = wb.sheets.enumerated().filter { !$0.element.hidden }.map { SheetTabs.Tab(index: $0.offset, name: $0.element.name, color: grid.book.sheetTabColor($0.offset)) }
+        go(tabs.tabs.first?.index ?? 0)
+        DiagLog.info(.parse, "workbook", detail: "sheets=\(wb.sheets.count) shown=\(tabs.tabs.count) rows=\(grid.info.row_count) formulas=\(grid.info.formula_count)")
+    }
+    override var preferredFocusEnvironments: [UIFocusEnvironment] { inTools ? super.preferredFocusEnvironments : [grid] }
+
+    private func go(_ i: Int) {
+        guard i != grid.sheet || tabs.active != i || grid.info.row_count == 0 else { return }
+        commitEditing()
+        grid.pending = [:]
+        grid.show(sheet: i); tabs.active = i; refresh()
+    }
+    private func nextSheet(_ d: Int) {
+        guard let k = tabs.tabs.firstIndex(where: { $0.index == grid.sheet }) else { return }
+        let n = tabs.tabs.count
+        go(tabs.tabs[(k + d + n) % n].index)
+    }
+    private var here: (Int, Int, Int) { (grid.sheet, grid.cursor.row, grid.cursor.col) }
+    /// 합친 칸이면 왼쪽 위 칸.
+    private func master(_ c: GridView.Cell) -> GridView.Cell { grid.merge(c)?.0 ?? c }
+    private func raw(_ c: GridView.Cell) -> String { let m = master(c); return (try? wb.editText(grid.sheet, m.row, m.col)) ?? "" }
+
+    // MARK: 상태
+
+    override var statusText: String {
+        let s = grid.selection, n = s.rows.count * s.cols.count
+        guard n > 1, n <= 20_000, grid.cursor != grid.anchor else {
+            guard let i = grid.book.cellInfo(sheet: grid.sheet, row: grid.cursor.row, col: grid.cursor.col) else { return "" }
+            let v = sheetString(i.display_text), f = sheetString(i.comment_text)
+            return (v.isEmpty ? "빈 칸" : v) + (f.isEmpty ? "" : "   ·   메모: \(f)")
+        }
+        var sum = 0.0, nums = 0, any = 0
+        for r in s.rows { for c in s.cols {
+            guard let i = grid.book.cellInfo(sheet: grid.sheet, row: r, col: c), i.kind != 0 else { continue }
+            any += 1
+            if i.kind == 1 { sum += i.num_value; nums += 1 }
+        } }
+        guard nums > 0 else { return "\(s.rows.count)행 × \(s.cols.count)열   ·   채운 칸 \(any)" }
+        func t(_ d: Double) -> String { let f = NumberFormatter(); f.numberStyle = .decimal; f.maximumFractionDigits = 4; return f.string(from: NSNumber(value: d)) ?? "\(d)" }
+        return "합계 \(t(sum))   ·   평균 \(t(sum / Double(nums)))   ·   숫자 \(nums)칸"
+    }
+    override var statusRightText: String { (editor.map { ($0.model.hangulMode ? "가 한글" : "A 영문") + "   ·   입력 중" } ?? "") + "   \(Int(grid.zoom * 50))%" }
+    override func refresh() {
+        super.refresh()
+        let s = grid.selection
+        addr.text = grid.cursor == grid.anchor ? CellRef.name(grid.cursor.row, grid.cursor.col) : "\(CellRef.name(s.rows.lowerBound, s.cols.lowerBound)):\(CellRef.name(s.rows.upperBound, s.cols.upperBound))"
+        content.text = editor?.model.plainText ?? raw(grid.cursor)
+        addr.accessibilityLabel = addr.text
+    }
+
+    // MARK: 엔진 다시 읽기
+
+    /// 고친 문서를 엔진이 다시 읽게 한다(수식이 모두 다시 계산된다). 그동안은 친 글을 먼저 보여 준다.
+    private func recalc(_ typed: [String: String] = [:]) {
+        for (k, v) in typed { grid.pending[k] = v }
+        generation += 1
+        let mine = generation, t = CACurrentMediaTime()
+        do {
+            let data = try wb.serialized()
+            Self.queue.async { [weak self] in
+                guard let self, self.generation == mine else { return }
+                let r = SheetEngine.open(data)
+                DispatchQueue.main.async {
+                    guard self.generation == mine else { return }
+                    self.grid.pending = [:]
+                    switch r {
+                    case .success(let b): self.grid.swap(b); self.tabs.setNeedsDisplay()
+                        DiagLog.info(.edit, "recalc", detail: "ms=\(Int((CACurrentMediaTime() - t) * 1000)) bytes=\(data.count) rev=\(self.wb.revision)")
+                    case .failure(let e): DiagLog.error(.edit, "recalc failed", error: e, detail: "rev=\(self.wb.revision)"); self.toast("다시 계산하지 못했습니다")
+                    }
+                    self.refresh()
+                }
+            }
+        } catch { grid.pending = [:]; message("고친 내용을 옮기지 못했습니다", error.localizedDescription) }
+        refresh()
+    }
+    private static let queue = DispatchQueue(label: "sheet.engine", qos: .userInitiated)
+
+    private func put(_ cells: [Workbook.Clip]) {
+        do {
+            try wb.paste(grid.sheet, cells, cursor: here)
+            recalc(cells.count <= 200 ? Dictionary(cells.map { (CellRef.name($0.row, $0.col), $0.text.hasPrefix("=") ? "…" : $0.text) }, uniquingKeysWith: { $1 }) : [:])
+        } catch { message("고치지 못했습니다", error.localizedDescription) }
+    }
+    private func paint(_ p: CellPatch) {
+        commitEditing()
+        let s = grid.selection
+        do { try wb.format(grid.sheet, rows: s.rows, cols: s.cols, p, cursor: here); recalc() } catch { message("꾸미지 못했습니다", error.localizedDescription) }
+    }
+    private func look() -> (bold: Bool, italic: Bool, underline: Bool, align: String) { let m = master(grid.cursor); return wb.look(grid.sheet, m.row, m.col) }
+    private func history(_ undo: Bool) {
+        if editor != nil { cancelEditing(); return }
+        guard let (s, r, c) = undo ? wb.undo() : wb.redo() else { return }
+        if s != grid.sheet { grid.show(sheet: s); tabs.active = s }
+        grid.select(.init(row: r, col: c)); recalc()
+    }
+
+    // MARK: 셀 입력
+
+    private func beginEditing(_ text: String?, cursorAtEnd: Bool = true) {
+        guard editor == nil else { return }
+        let cell = master(grid.cursor)
+        if grid.cursor != cell { grid.select(cell) }
+        let d = PlainDialect(size: 11 * Double(grid.zoom) / 2 * 1.05)
+        let m = TextEditorModel(blocks: d.blocks(text ?? ""), dialect: d)
+        let v = FlowView(model: m, geometry: .init(width: 200, height: nil, insets: UIEdgeInsets(top: 2, left: 4, bottom: 2, right: 4)), style: .box, labels: nil)
+        v.zoom = 2
+        box = UIView(); box.backgroundColor = .white; box.layer.borderColor = Theme.rgb(0x0E7A4E).cgColor; box.layer.borderWidth = 4
+        box.addSubview(v); grid.addSubview(box)
+        editor = (v, m, cell, text == nil)
+        m.hangulMode = Self.hangul
+        m.moveToDocumentEdge(end: cursorAtEnd, extend: false)
+        v.onMove = { [weak self] in self?.placeEditor(); self?.refresh() }
+        placeEditor(); refresh()
+    }
+    private static var hangul = false
+    private var placing = false
+    private func placeEditor() {
+        guard let e = editor, !placing else { return }
+        placing = true; defer { placing = false }
+        let r = grid.cursorRect
+        // 글이 길면 오른쪽으로, 화면 끝에서는 아래로 자란다.
+        let need = (e.model.plainText.components(separatedBy: "\n").map { ($0 as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: CGFloat(e.model.currentStyle.size) * 2)]).width }.max() ?? 0) + 60
+        let w = min(max(r.width + 8, need), grid.bounds.width - r.minX - 10)
+        if abs(e.view.geometry.width * 2 - w) > 1 { e.view.geometry.width = max(40, w / 2) }
+        let h = max(r.height + 8, e.view.layout.size.height * 2 + 8)
+        box.frame = CGRect(x: r.minX - 4, y: min(r.minY - 4, grid.bounds.height - h), width: w, height: h)
+        e.view.frame = CGRect(x: 0, y: (h - e.view.layout.size.height * 2) / 2, width: w, height: e.view.layout.size.height * 2)
+    }
+    private func closeEditor() {
+        Self.hangul = editor?.model.hangulMode ?? Self.hangul
+        box.removeFromSuperview(); editor = nil; grid.pointing = nil
+    }
+    private func cancelEditing() { closeEditor(); refresh() }
+    override func commitEditing() {
+        guard let e = editor else { return }
+        e.model.commit()
+        let t = e.model.plainText
+        closeEditor()
+        if t != ((try? wb.editText(grid.sheet, e.cell.row, e.cell.col)) ?? "") { put([.init(row: e.cell.row, col: e.cell.col, text: t, style: nil)]) } else { refresh() }
+    }
+    /// 수식을 치는 중이고 지금 자리에 참조를 넣을 수 있는가(= ( , + - * / 뒤).
+    private var canPoint: Bool {
+        guard let m = editor?.model, m.plainText.hasPrefix("=") else { return false }
+        if grid.pointing != nil { return true }
+        let t = m.plainText as NSString, o = min(m.focus.offset, t.length)
+        return o > 0 && "=(,+-*/^&<>:;".contains(t.substring(with: NSRange(location: o - 1, length: 1)))
+    }
+    private var pointed: Range<Int>?
+    private func point(_ a: GridView.Cell, _ b: GridView.Cell) {
+        guard let m = editor?.model else { return }
+        let lo = GridView.Cell(row: min(a.row, b.row), col: min(a.col, b.col)), hi = GridView.Cell(row: max(a.row, b.row), col: max(a.col, b.col))
+        let s = CellRef.name(lo.row, lo.col) + (lo == hi ? "" : ":" + CellRef.name(hi.row, hi.col))
+        m.commit()
+        if grid.pointing != nil, let r = pointed { m.setSelection(anchor: Pos(path: [0], offset: r.lowerBound), focus: Pos(path: [0], offset: r.upperBound)) }
+        let at = m.ordered.0.offset
+        m.insert(s)
+        pointed = at..<(at + s.utf16.count)
+        grid.pointing = (a, b)
+    }
+
+    // MARK: 도구
+
+    override var isDirty: Bool { wb.isDirty || (editor != nil && editor!.model.isDirty) }
+    override var revision: Int { wb.revision }
+    override func saveJob() -> () throws -> (data: Data, digest: String) {
+        let made = Result { try wb.serialized() }, dirty = wb.revision != 0
+        return {
+            let base = try made.get(), want = try Workbook.digest(base)
+            guard dirty else { return (base, want) }
+            // 수식의 새 값을 엔진에서 받아 파일에도 적는다.
+            let b = try SheetEngine.open(base).get()
+            let w = try Workbook(data: base)
+            let out = try w.serialized(value: { s, r, c in SheetEngine.value(b, s, r, c) }, force: true)
+            return (out, want)
+        }
+    }
+    override func digest(of data: Data) throws -> String { _ = try SheetEngine.open(data).get(); return try Workbook.digest(data) }
+    override func saved(revision r: Int) { if r == wb.revision { wb.markSaved() } }
+
+    override var tools: [Tool] {
+        func w(_ f: @escaping (SheetViewController) -> Void) -> () -> Void { { [weak self] in self.map(f) } }
+        func on(_ f: @escaping (SheetViewController) -> Bool) -> () -> Bool { { [weak self] in self.map(f) ?? false } }
+        func align(_ v: String, _ i: String, _ t: String) -> Tool { Tool(id: v, icon: i, title: t, isOn: on { $0.look().align == v }, run: w { $0.paint(CellPatch(align: $0.look().align == v ? "" : v)) }) }
+        return [
+            Tool(id: "save", icon: "ic.fl.save", title: "저장", run: w { $0.save() }),
+            Tool(id: "undo", icon: "ic.ed.undo", title: "되돌리기", isEnabled: on { $0.wb.canUndo }, run: w { $0.history(true) }),
+            Tool(id: "redo", icon: "ic.ed.redo", title: "다시 하기", isEnabled: on { $0.wb.canRedo }, run: w { $0.history(false) }), .gap,
+            Tool(id: "bold", icon: "ic.ch.bold", title: "굵게", isOn: on { $0.look().bold }, run: w { $0.paint(CellPatch(bold: !$0.look().bold)) }),
+            Tool(id: "italic", icon: "ic.ch.italic", title: "기울임", isOn: on { $0.look().italic }, run: w { $0.paint(CellPatch(italic: !$0.look().italic)) }),
+            Tool(id: "color", icon: "ic.ch.color", title: "글자 색", run: w { $0.pickColor(fill: false) }),
+            Tool(id: "fill", icon: "ic.tb.fill", title: "칸 색", run: w { $0.pickColor(fill: true) }),
+            Tool(id: "border", icon: "ic.tb.border", title: "테두리", run: w { s in s.choose("테두리", nil, [("모든 칸에 가는 선", { s.paint(CellPatch(border: true)) }), ("선 지우기", { s.paint(CellPatch(border: false)) })]) }), .gap,
+            align("left", "ic.pa.alignl", "왼쪽 정렬"), align("center", "ic.pa.alignc", "가운데 정렬"), align("right", "ic.pa.alignr", "오른쪽 정렬"), .gap,
+            Tool(id: "format", icon: "", title: "숫자 모양", glyph: "1,234", run: w { $0.pickFormat() }),
+            Tool(id: "width", icon: "ic.tb.cellsize", title: "열 너비", run: w { $0.pickWidth() }),
+            Tool(id: "sum", icon: "ic.tb.sum", title: "합계 넣기", run: w { $0.autoSum() }), .gap,
+            Tool(id: "sheet", icon: "ic.fl.tabs", title: "시트 고르기", run: w { s in s.choose("시트", nil, s.tabs.tabs.map { t in (t.name, { s.go(t.index) }) }) }),
+            Tool(id: "goto", icon: "ic.ed.goto", title: "주소로 가기", run: w { $0.askGoto() }),
+            Tool(id: "find", icon: "ic.ed.find", title: "찾기", run: w { $0.askFind() }),
+            Tool(id: "dark", icon: "ic.vw.night", title: "어두운 바탕", isOn: on { $0.grid.dark }, run: w { s in s.grid.dark.toggle(); UserDefaults.standard.set(s.grid.dark, forKey: "sheet.dark"); s.refresh() }),
+            Tool(id: "close", icon: "ic.fl.close", title: "닫기", run: w { $0.askClose() }),
+        ]
+    }
+    private func pickColor(fill: Bool) {
+        let l: [(String, UInt32?)] = [(fill ? "채우지 않음" : "자동", nil)] + (fill ? [("연노랑", 0xFFF2CC), ("연초록", 0xE2F0D9), ("연파랑", 0xDDEBF7), ("연빨강", 0xFCE4E4)] : []) + Theme.palette.map { ($0.0, $0.1) }
+        choose(fill ? "칸 색" : "글자 색", nil, l.map { c in (c.0, { self.paint(fill ? CellPatch(fill: .some(c.1)) : CellPatch(color: .some(c.1))) }) })
+    }
+    private func pickFormat() {
+        let l: [(String, CellPatch.Fmt)] = [("일반", .general), ("1,234 쉼표", .comma), ("₩1,234 원", .won), ("12% 백분율", .percent), ("2026-12-23 날짜", .date), ("소수 자리 늘리기", .moreDecimals), ("소수 자리 줄이기", .lessDecimals)]
+        choose("숫자 모양", nil, l.map { f in (f.0, { self.paint(CellPatch(format: f.1)) }) })
+    }
+    private func pickWidth() {
+        commitEditing()
+        let c = grid.cursor.col
+        func set(_ w: Double) { do { try wb.setWidth(grid.sheet, c, w, cursor: here); recalc() } catch { message("바꾸지 못했습니다", error.localizedDescription) } }
+        // 지금 너비(포인트)를 글자 수로: 한 글자 ≈ 5.25pt + 여백.
+        let now = Double(grid.rect(.init(row: 1, col: c), .init(row: 1, col: c)).width / grid.zoom) / 5.25
+        choose("\(CellRef.letters(c))열 너비", nil, [("내용에 맞추기", {
+            var best = 0.0
+            for r in 1...max(1, min(5000, Int(self.grid.info.row_count))) {
+                guard let i = self.grid.book.cellInfo(sheet: self.grid.sheet, row: r, col: c), i.kind != 0, i.merge_start_col == i.merge_end_col || i.merge_end_col == 0 else { continue }
+                best = max(best, sheetString(i.display_text).unicodeScalars.reduce(0) { $0 + ($1.value > 0x1100 ? 2.1 : 1.15) })
+            }
+            set(min(80, max(4, best + 2)))
+        }), ("넓게", { set(now * 1.3 + 1) }), ("좁게", { set(max(2, now / 1.3 - 1)) })])
+    }
+    /// 위(없으면 왼쪽)로 이어진 숫자를 찾아 =SUM() 을 넣는다. 여러 칸을 골랐으면 그 아래에.
+    private func autoSum() {
+        commitEditing()
+        let s = grid.selection
+        func num(_ r: Int, _ c: Int) -> Bool { r >= 1 && c >= 1 && grid.book.cellInfo(sheet: grid.sheet, row: r, col: c)?.kind == 1 }
+        if s.rows.count > 1, grid.cursor != grid.anchor {
+            let r = s.rows.upperBound + 1
+            put(s.cols.map { c in .init(row: r, col: c, text: "=SUM(\(CellRef.name(s.rows.lowerBound, c)):\(CellRef.name(s.rows.upperBound, c)))", style: nil) }); return
+        }
+        let c = grid.cursor
+        var r0 = c.row - 1
+        while num(r0, c.col) { r0 -= 1 }
+        if r0 < c.row - 1 { put([.init(row: c.row, col: c.col, text: "=SUM(\(CellRef.name(r0 + 1, c.col)):\(CellRef.name(c.row - 1, c.col)))", style: nil)]); return }
+        var c0 = c.col - 1
+        while num(c.row, c0) { c0 -= 1 }
+        if c0 < c.col - 1 { put([.init(row: c.row, col: c.col, text: "=SUM(\(CellRef.name(c.row, c0 + 1)):\(CellRef.name(c.row, c.col - 1)))", style: nil)]); return }
+        beginEditing("=SUM()"); editor?.model.moveHorizontal(forward: false, extend: false)
+    }
+    private func askGoto() {
+        ask("주소로 가기", "예: B12", fields: [("셀 주소", "", false)]) { v in
+            guard let p = CellRef.parse(v[0].trimmingCharacters(in: .whitespaces)) else { return self.toast("주소가 아닙니다") }
+            self.commitEditing(); self.grid.select(.init(row: p.row, col: p.col))
+        }
+    }
+    private func askFind() { ask("찾기", fields: [("찾을 글", lastFind, false)]) { self.lastFind = $0[0]; self.findNext(true) } }
+    private func findNext(_ forward: Bool) {
+        guard !lastFind.isEmpty else { return askFind() }
+        commitEditing()
+        var hits = [ASHit](repeating: ASHit(), count: 2000)
+        let n = Int(lastFind.withCString { as_find(grid.book.ptr, $0, &hits, UInt32(hits.count)) })
+        let l = hits.prefix(min(n, hits.count)).filter { h in tabs.tabs.contains { $0.index == Int(h.sheet) } }
+        guard !l.isEmpty else { return toast("‘\(lastFind)’ 없음") }
+        func key(_ s: Int, _ r: Int, _ c: Int) -> Int { (s << 40) | (r << 16) | c }
+        let me = key(grid.sheet, grid.cursor.row, grid.cursor.col)
+        let h = forward ? l.first { key(Int($0.sheet), Int($0.row), Int($0.col)) > me } ?? l[0] : l.last { key(Int($0.sheet), Int($0.row), Int($0.col)) < me } ?? l[l.count - 1]
+        if Int(h.sheet) != grid.sheet { go(Int(h.sheet)) }
+        grid.select(.init(row: Int(h.row), col: Int(h.col))); toast("\(n)곳")
+    }
+    override func zoom(_ d: Int) {
+        zoomStep = d == 0 ? 5 : min(Self.steps.count - 1, max(0, zoomStep + d))
+        commitEditing(); grid.zoom = Self.steps[zoomStep]; grid.reveal(); grid.setNeedsDisplay(); refresh()
+    }
+
+    // MARK: 복사·붙이기
+
+    private func copyCells(cut: Bool) {
+        let s = grid.selection
+        guard s.rows.count * s.cols.count <= 50_000 else { return toast("5만 칸까지만 복사할 수 있습니다") }
+        let cells = s.rows.map { r in s.cols.map { c in Workbook.Clip(row: r, col: c, text: (try? wb.editText(grid.sheet, r, c)) ?? "", style: wb.style(grid.sheet, r, c)) } }
+        clip = (cells, cut, grid.sheet)
+        AppClipboard.set(text: s.rows.map { r in s.cols.map { c in grid.book.cellInfo(sheet: grid.sheet, row: r, col: c).map { sheetString($0.display_text) } ?? "" }.joined(separator: "\t") }.joined(separator: "\n"), owner: self)
+        toast(cut ? "오려 두었습니다" : "복사했습니다")
+    }
+    private func pasteCells() {
+        guard let k = clip, let f = k.cells.first?.first else {
+            guard let t = AppClipboard.text else { return }
+            let s = grid.selection
+            return put(t.components(separatedBy: "\n").enumerated().flatMap { r, l in l.components(separatedBy: "\t").enumerated().map { c, v in .init(row: s.rows.lowerBound + r, col: s.cols.lowerBound + c, text: v, style: nil) } })
+        }
+        let s = grid.selection, h = k.cells.count, w = k.cells[0].count
+        // 고른 자리가 복사한 것의 배수면 되풀이해 채운다.
+        let nr = !k.cut && s.rows.count % h == 0 ? s.rows.count / h : 1, nc = !k.cut && s.cols.count % w == 0 ? s.cols.count / w : 1
+        guard h * nr * w * nc <= 50_000 else { return toast("너무 넓습니다") }
+        var out: [Workbook.Clip] = []
+        if k.cut, k.sheet == grid.sheet { out += k.cells.joined().map { .init(row: $0.row, col: $0.col, text: "", style: "0") } }
+        for a in 0..<nr { for b in 0..<nc { for row in k.cells { for c in row {
+            let r = s.rows.lowerBound + a * h + c.row - f.row, q = s.cols.lowerBound + b * w + c.col - f.col
+            // 오려 붙이면 수식의 참조가 그대로고, 복사해 붙이면 옮겨 간 만큼 바뀐다.
+            let t = c.text.hasPrefix("=") && !k.cut ? "=" + CellRef.shift(String(c.text.dropFirst()), dr: r - c.row, dc: q - c.col) : c.text
+            out.append(.init(row: r, col: q, text: t, style: k.sheet == grid.sheet || true ? c.style : nil))
+        } } } }
+        put(out)
+        if k.cut { clip = nil }
+        grid.select(rows: s.rows.lowerBound...(s.rows.lowerBound + h * nr - 1), cols: s.cols.lowerBound...(s.cols.lowerBound + w * nc - 1))
+    }
+    private func fill(down: Bool) {
+        let s = grid.selection
+        guard down ? s.rows.count > 1 : s.cols.count > 1 else { return }
+        var out: [Workbook.Clip] = []
+        for r in s.rows { for c in s.cols {
+            let r0 = down ? s.rows.lowerBound : r, c0 = down ? c : s.cols.lowerBound
+            if r == r0 && c == c0 { continue }
+            let t = (try? wb.editText(grid.sheet, r0, c0)) ?? ""
+            out.append(.init(row: r, col: c, text: t.hasPrefix("=") ? "=" + CellRef.shift(String(t.dropFirst()), dr: r - r0, dc: c - c0) : t, style: wb.style(grid.sheet, r0, c0)))
+        } }
+        put(out)
+    }
+    private func clearCells() {
+        let s = grid.selection
+        guard s.rows.count * s.cols.count <= 50_000 else { return toast("너무 넓습니다") }
+        put(s.rows.flatMap { r in s.cols.map { c in .init(row: r, col: c, text: "", style: nil) } })
+    }
+
+    // MARK: 키
+
+    override func documentKey(_ code: Int, _ m: UIKeyModifierFlags) -> Bool {
+        let sc = KeyboardProfileStore.shared.isShortcut(m), sh = m.contains(.shift), alt = m.contains(.alternate)
+        let k = HIDKey.self
+        if let e = editor {
+            switch code {
+            case k.returnKey, k.keypadEnter:
+                if alt { e.model.newline(); placeEditor(); return true }
+                commitEditing(); grid.move(sh ? -1 : 1, 0, extend: false); return true
+            case k.tab: commitEditing(); grid.move(0, sh ? -1 : 1, extend: false); return true
+            case k.up, k.down, k.left, k.right:
+                let d = (code == k.up ? -1 : code == k.down ? 1 : 0, code == k.left ? -1 : code == k.right ? 1 : 0)
+                if canPoint {       // 수식 짓는 중: 방향키로 칸을 가리킨다
+                    let from = grid.pointing ?? (e.cell, e.cell)
+                    let n = GridView.Cell(row: min(max(1, from.1.row + d.0), grid.rows), col: min(max(1, from.1.col + d.1), grid.cols))
+                    point(sh ? from.0 : n, n); return true
+                }
+                // 새로 친 칸에서 방향키는 끝내고 옮기기, 고치는 중(F2)에는 글 안에서 옮기기.
+                if e.fresh, !sh, !sc { commitEditing(); grid.move(d.0, d.1, extend: false); return true }
+            default: break
+            }
+            grid.pointing = nil
+            return e.view.handleKey(code, shift: sh, alt: alt, shortcut: sc)
+        }
+        switch code {
+        case k.up: sc ? grid.jump(-1, 0, extend: sh) : grid.move(-1, 0, extend: sh); return true
+        case k.down: sc ? grid.jump(1, 0, extend: sh) : grid.move(1, 0, extend: sh); return true
+        case k.left: sc ? grid.jump(0, -1, extend: sh) : grid.move(0, -1, extend: sh); return true
+        case k.right: sc ? grid.jump(0, 1, extend: sh) : grid.move(0, 1, extend: sh); return true
+        case k.tab: grid.move(0, sh ? -1 : 1, extend: false); return true
+        case k.returnKey, k.keypadEnter: grid.move(sh ? -1 : 1, 0, extend: false); return true
+        case k.pageUp, k.pageDown: sc ? nextSheet(code == k.pageDown ? 1 : -1) : grid.page(code == k.pageDown ? 1 : -1, extend: sh); return true
+        case k.home: grid.select(.init(row: sc ? 1 : grid.cursor.row, col: 1), extend: sh); return true
+        case k.end: grid.select(sc ? grid.lastUsed : .init(row: grid.cursor.row, col: grid.lastUsed.col), extend: sh); return true
+        case k.f2: beginEditing(raw(grid.cursor)); editorIsFull(); return true
+        case k.f3: findNext(!sh); return true
+        case k.backspace, k.deleteForward: clearCells(); return true
+        default: break
+        }
+        if sc {
+            guard let l = LatinKeyMap.latin(code: code, shift: false) else { return false }
+            switch l {
+            case "c": copyCells(cut: false)
+            case "x": copyCells(cut: true)
+            case "v": pasteCells()
+            case "z": history(!sh)
+            case "y": history(false)
+            case "a": grid.select(rows: 1...grid.lastUsed.row, cols: 1...grid.lastUsed.col)
+            case "b": paint(CellPatch(bold: !look().bold))
+            case "i": paint(CellPatch(italic: !look().italic))
+            case "u": paint(CellPatch(underline: !look().underline))
+            case "d": fill(down: true)
+            case "r": fill(down: false)
+            case "f": askFind()
+            case "g": askGoto()
+            case ";": let d = Calendar.current.dateComponents([.year, .month, .day], from: Date()); beginEditing(String(format: "%04d-%02d-%02d", d.year ?? 0, d.month ?? 0, d.day ?? 0))
+            default: return false
+            }
+            return true
+        }
+        if alt, LatinKeyMap.latin(code: code, shift: false) == "=" { autoSum(); return true }
+        if KeyboardProfileStore.shared.isHangulToggle(code) { Self.hangul.toggle(); toast(Self.hangul ? "한글" : "영문"); return true }
+        guard KeyInput.latin(code, shift: sh) != nil else { return false }
+        beginEditing(nil)                       // 글자를 치면 새로 쓴다
+        return editor?.view.handleKey(code, shift: sh, alt: false, shortcut: false) ?? false
+    }
+    private func editorIsFull() { if var e = editor { e.fresh = false; editor = e } }
+    override func documentEscape() -> Bool {
+        if editor != nil { cancelEditing(); return true }
+        if grid.cursor != grid.anchor { grid.select(grid.cursor); return true }
+        return false
+    }
+
+    // MARK: 리모컨·마우스
+
+    override func remote(_ t: UIPress.PressType) {
+        switch t {
+        case .upArrow: grid.move(-1, 0, extend: false)
+        case .downArrow: grid.move(1, 0, extend: false)
+        case .leftArrow: grid.move(0, -1, extend: false)
+        case .rightArrow: grid.move(0, 1, extend: false)
+        case .select:
+            let c = master(grid.cursor)
+            typeWithSystemKeyboard("\(CellRef.name(c.row, c.col)) 값", initial: raw(c)) { self.put([.init(row: c.row, col: c.col, text: $0, style: nil)]) }
+        default: break
+        }
+    }
+    private var down: (cell: GridView.Cell, time: Double)?
+    private var pointingFrom: GridView.Cell?
+    override func contentDown(_ p: CGPoint) {
+        let t = stage.convert(p, to: tabs)
+        if tabs.bounds.contains(t) { if let i = tabs.hit(t) { go(i) }; return }
+        let g = stage.convert(p, to: grid)
+        if let e = editor {
+            if box.frame.contains(g) { e.view.pointerDown(grid.convert(g, to: e.view)); return }
+            if canPoint, let c = grid.cell(at: g) { pointingFrom = c; point(c, c); return }
+            commitEditing()
+        }
+        guard grid.bounds.contains(g) else { return }
+        if let h = grid.header(at: g) {
+            grid.select(rows: h.row.map { $0...$0 } ?? 1...max(1, h.col == nil ? grid.lastUsed.row : grid.lastUsed.row), cols: h.col.map { $0...$0 } ?? 1...grid.lastUsed.col); return
+        }
+        guard let c = grid.cell(at: g) else { return }
+        let now = CACurrentMediaTime()
+        if let d = down, d.cell == c, now - d.time < 0.45 { down = nil; beginEditing(raw(c)); editorIsFull(); return }
+        down = (c, now)
+        grid.select(c, show: false)
+    }
+    override func contentDrag(_ p: CGPoint) {
+        let g = stage.convert(p, to: grid)
+        guard let c = grid.cell(at: g) else { return }
+        if let f = pointingFrom { point(f, c); return }
+        if let e = editor { e.view.pointerDrag(grid.convert(g, to: e.view)); return }
+        if down != nil, c != grid.cursor { grid.select(c, extend: true, show: false) }
+    }
+    override func contentUp(_ p: CGPoint) { pointingFrom = nil }
+    override func contentWheel(_ n: Int, _ p: CGPoint) { grid.scroll(dx: 0, dy: CGFloat(-n) * 100) }
+    override func contentSecondary(_ p: CGPoint) {
+        commitEditing()
+        let g = stage.convert(p, to: grid)
+        if let c = grid.cell(at: g) { let s = grid.selection; if !(s.rows.contains(c.row) && s.cols.contains(c.col)) { grid.select(c, show: false) } }
+        var l: [(String, () -> Void)] = [("복사", { self.copyCells(cut: false) }), ("오려 두기", { self.copyCells(cut: true) })]
+        if clip != nil || AppClipboard.text != nil { l.append(("붙이기", { self.pasteCells() })) }
+        l += [("고치기", { self.beginEditing(self.raw(self.grid.cursor)); self.editorIsFull() }), ("지우기", { self.clearCells() }), ("칸 색", { self.pickColor(fill: true) }), ("숫자 모양", { self.pickFormat() }), ("열 너비", { self.pickWidth() }), ("합계 넣기", { self.autoSum() })]
+        choose(addr.text ?? "", nil, l)
+    }
+}
+extension GridView: AutopilotReadable {
+    /// 시험 운전용: 쓰던 범위의 보이는 값.
+    var autopilotText: String {
+        (1...min(60, max(1, Int(info.row_count)))).map { r in (1...min(12, max(1, Int(info.col_count)))).map { c in book.cellInfo(sheet: sheet, row: r, col: c).map { sheetString($0.display_text) } ?? "" }.joined(separator: "|") }.joined(separator: "\n")
+    }
+}
