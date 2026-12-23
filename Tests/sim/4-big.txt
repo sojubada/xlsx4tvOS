@@ -1,0 +1,14 @@
+until 새 문서
+tap 이 기기
+until 2-big.xlsx
+tap 2-big
+until 항목 1
+wait 1
+key right
+type 5
+key enter
+wait 4
+shot 01-edit
+key ctrl+end
+wait 1
+shot 02-end
