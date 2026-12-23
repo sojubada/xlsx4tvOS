@@ -60,6 +60,7 @@ final class SheetViewController: EditorViewController {
         let m = master(grid.cursor), v = raw(m)
         return CellRef.name(m.row, m.col) + (v.isEmpty ? " (빈 칸)" : "   " + v.prefix(80)) + (wb.memo(grid.sheet, m.row, m.col) == nil ? "" : "   —   이미 메모가 있어 답글로 이어집니다")
     }
+    override func memoPin() -> () -> Void { let s = grid.sheet, c = grid.cursor; return { if self.grid.sheet != s { self.go(s) }; if self.grid.cursor != c { self.grid.select(c) } } }
     override func memoGo(_ id: String) {
         guard let p = Workbook.spot(id) else { return }
         if p.sheet != grid.sheet { go(p.sheet) }
