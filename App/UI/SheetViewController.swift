@@ -41,14 +41,36 @@ final class SheetViewController: EditorViewController {
         go(tabs.tabs.first?.index ?? 0)
         DiagLog.info(.parse, "workbook", detail: "sheets=\(wb.sheets.count) shown=\(tabs.tabs.count) rows=\(grid.info.row_count) formulas=\(grid.info.formula_count)")
     }
-    override var preferredFocusEnvironments: [UIFocusEnvironment] { inTools ? super.preferredFocusEnvironments : [grid] }
+    override var preferredFocusEnvironments: [UIFocusEnvironment] { inTools || inMemos ? super.preferredFocusEnvironments : [grid] }
 
     private func go(_ i: Int) {
         guard i != grid.sheet || tabs.active != i || grid.info.row_count == 0 else { return }
         commitEditing()
         grid.pending = [:]
-        grid.show(sheet: i); tabs.active = i; refresh()
+        grid.show(sheet: i); tabs.active = i; markMemos(); refresh()
     }
+
+    // MARK: 메모
+
+    private func markMemos() { grid.memoCells = wb.memos(grid.sheet).map { (.init(row: $0.row, col: $0.col), $0.threaded, $0.done) } }
+    override func loadMemos() -> [MemoThread] { wb.memoThreads() }
+    override func memosChanged(_ l: [MemoThread]) { markMemos() }
+    override var memoHere: String? { let m = master(grid.cursor); return wb.memo(grid.sheet, m.row, m.col).map { wb.thread(grid.sheet, $0).id } }
+    override var memoTarget: String? {
+        let m = master(grid.cursor), v = raw(m)
+        return CellRef.name(m.row, m.col) + (v.isEmpty ? " (빈 칸)" : "   " + v.prefix(80)) + (wb.memo(grid.sheet, m.row, m.col) == nil ? "" : "   —   이미 메모가 있어 답글로 이어집니다")
+    }
+    override func memoGo(_ id: String) {
+        guard let p = Workbook.spot(id) else { return }
+        if p.sheet != grid.sheet { go(p.sheet) }
+        grid.select(.init(row: p.row, col: p.col))
+    }
+    override func memoAdd(_ text: String, author: String) throws { let m = master(grid.cursor); wb.addMemo(grid.sheet, m.row, m.col, text, author: author) }
+    override func memoReply(_ thread: String, _ text: String, author: String) throws { if let p = Workbook.spot(thread) { wb.addMemo(p.sheet, p.row, p.col, text, author: author) } }
+    override func memoEdit(_ thread: String, _ item: String, _ text: String) throws { if let p = Workbook.spot(thread) { wb.editMemo(p.sheet, p.row, p.col, item, text) } }
+    override func memoDelete(_ thread: String, _ item: String) throws { if let p = Workbook.spot(thread) { wb.deleteMemo(p.sheet, p.row, p.col, item) } }
+    override func memoResolve(_ thread: String, _ on: Bool) throws { if let p = Workbook.spot(thread) { wb.resolveMemo(p.sheet, p.row, p.col, on) } }
+
     private func nextSheet(_ d: Int) {
         guard let k = tabs.tabs.firstIndex(where: { $0.index == grid.sheet }) else { return }
         let n = tabs.tabs.count
@@ -65,8 +87,8 @@ final class SheetViewController: EditorViewController {
         let s = grid.selection, n = s.rows.count * s.cols.count
         guard n > 1, n <= 20_000, grid.cursor != grid.anchor else {
             guard let i = grid.book.cellInfo(sheet: grid.sheet, row: grid.cursor.row, col: grid.cursor.col) else { return "" }
-            let v = sheetString(i.display_text), f = sheetString(i.comment_text)
-            return (v.isEmpty ? "빈 칸" : v) + (f.isEmpty ? "" : "   ·   메모: \(f)")
+            let v = sheetString(i.display_text)
+            return v.isEmpty ? "빈 칸" : v
         }
         var sum = 0.0, nums = 0, any = 0
         for r in s.rows { for c in s.cols {
@@ -130,7 +152,7 @@ final class SheetViewController: EditorViewController {
     private func history(_ undo: Bool) {
         if editor != nil { cancelEditing(); return }
         guard let (s, r, c) = undo ? wb.undo() : wb.redo() else { return }
-        if s != grid.sheet { grid.show(sheet: s); tabs.active = s }
+        if s != grid.sheet { grid.show(sheet: s); tabs.active = s; markMemos() }
         grid.select(.init(row: r, col: c)); recalc()
     }
 
@@ -234,6 +256,7 @@ final class SheetViewController: EditorViewController {
             Tool(id: "format", icon: "", title: "숫자 모양", glyph: "1,234", run: w { $0.pickFormat() }),
             Tool(id: "width", icon: "ic.tb.cellsize", title: "열 너비", run: w { $0.pickWidth() }),
             Tool(id: "sum", icon: "ic.tb.sum", title: "합계 넣기", run: w { $0.autoSum() }), .gap,
+        ] + memoTools + [.gap,
             Tool(id: "sheet", icon: "ic.fl.tabs", title: "시트 고르기", run: w { s in s.choose("시트", nil, s.tabs.tabs.map { t in (t.name, { s.go(t.index) }) }) }),
             Tool(id: "goto", icon: "ic.ed.goto", title: "주소로 가기", run: w { $0.askGoto() }),
             Tool(id: "find", icon: "ic.ed.find", title: "찾기", run: w { $0.askFind() }),
@@ -481,6 +504,7 @@ final class SheetViewController: EditorViewController {
         if let c = grid.cell(at: g) { let s = grid.selection; if !(s.rows.contains(c.row) && s.cols.contains(c.col)) { grid.select(c, show: false) } }
         var l: [(String, () -> Void)] = [("복사", { self.copyCells(cut: false) }), ("오려 두기", { self.copyCells(cut: true) })]
         if clip != nil || AppClipboard.text != nil { l.append(("붙이기", { self.pasteCells() })) }
+        l += memoMenuItems
         l += [("고치기", { self.beginEditing(self.raw(self.grid.cursor)); self.editorIsFull() }), ("지우기", { self.clearCells() }), ("칸 색", { self.pickColor(fill: true) }), ("숫자 모양", { self.pickFormat() }), ("열 너비", { self.pickWidth() }), ("합계 넣기", { self.autoSum() })]
         choose(addr.text ?? "", nil, l)
     }

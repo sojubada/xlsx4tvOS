@@ -57,4 +57,35 @@ final class WorkbookTests: XCTestCase {
         XCTAssertEqual(try w.editText(0, 3, 5), "=SUM(B3:D3)"); XCTAssertEqual(try w.editText(0, 2, 5), "7")
         _ = w.undo(); XCTAssertEqual(try w.editText(0, 2, 5), "=SUM(B2:D2)")
     }
+
+    func testMemos() throws {
+        // 노트가 이미 있는 파일(openpyxl 이 만든 것)에서 시작한다.
+        for f in ["1-sample.xlsx", "3-memo.xlsx"] {
+            let w = try Workbook(data: Data(contentsOf: fixtures.appendingPathComponent(f))), notes = w.memos(0).count
+            XCTAssertEqual(notes, f == "3-memo.xlsx" ? 2 : 0)
+            let before = try Workbook.digest(w.serialized())
+            w.addMemo(0, 2, 2, "이 숫자 근거가 무엇입니까?\n둘째 줄 <&>", author: "홍길동")
+            w.addMemo(0, 2, 2, "견적서 3쪽입니다", author: "김")
+            w.addMemo(0, 5, 5, "합계 확인", author: "홍길동"); w.resolveMemo(0, 5, 5, true)
+            w.addMemo(1, 1, 1, "둘째 시트 메모", author: "김")
+            if notes > 0 {
+                XCTAssertEqual(w.memo(0, 3, 1)?.items[0].text, "옛 노트"); XCTAssertEqual(w.memo(0, 3, 1)?.items[0].author, "Lee")
+                w.addMemo(0, 3, 1, "노트에 단 답글", author: "홍길동")
+                w.editMemo(0, 4, 1, w.memo(0, 4, 1)!.items[0].id, "고친 노트")
+            }
+            try w.set(0, [(2, 2, "777")], cursor: (0, 2, 2))
+            let d = try w.serialized(); try out("memo-\(f)", d)
+            let r = try Workbook(data: d)
+            XCTAssertEqual(try Workbook.digest(d), try Workbook.digest(r.serialized()))
+            XCTAssertEqual(MemoText.digest(r.memoThreads()), MemoText.digest(w.memoThreads()))
+            XCTAssertEqual(r.memo(0, 2, 2)?.items.map(\.text), ["이 숫자 근거가 무엇입니까?\n둘째 줄 <&>", "견적서 3쪽입니다"]); XCTAssertEqual(r.memo(0, 5, 5)?.done, true)
+            // 다시 열어 고치고 지운다.
+            r.deleteMemo(0, 5, 5, r.memo(0, 5, 5)!.items[0].id); r.addMemo(0, 2, 2, "확인했습니다", author: "박")
+            r.deleteMemo(1, 1, 1, r.memo(1, 1, 1)!.items[0].id)
+            let d2 = try r.serialized(); try out("memo2-\(f)", d2)
+            let q = try Workbook(data: d2); XCTAssertEqual(q.memo(0, 2, 2)?.items.count, 3); XCTAssertNil(q.memo(0, 5, 5)); XCTAssertTrue(q.memos(1).isEmpty)
+            while w.undo() != nil {}
+            XCTAssertFalse(w.isDirty); XCTAssertEqual(try Workbook.digest(w.serialized()), before)
+        }
+    }
 }

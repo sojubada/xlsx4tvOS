@@ -96,7 +96,9 @@ final class Workbook {
     private var made: [String: Int] = [:]
 
     private struct Change { let sheet: Int; let row: Int; let col: Int; let before: XNode?; let after: XNode? }
-    private struct Step { var cells: [Change]; var cols: (Int, XNode?, XNode?)? ; let cursor: (Int, Int, Int) }
+    private struct Step { var cells: [Change]; var cols: (Int, XNode?, XNode?)?; var memos: (Int, [CellMemo], [CellMemo])? = nil; let cursor: (Int, Int, Int) }
+    private var memoCache: [Int: [CellMemo]] = [:]
+    private var memoTouched = Set<Int>()
     private var undoStack: [Step] = [], redoStack: [Step] = []
     private var current: [Change] = []
     private(set) var revision = 0
@@ -391,6 +393,7 @@ final class Workbook {
         guard let st = undoStack.popLast() else { return nil }
         for c in st.cells.reversed() { try? place(c.sheet, c.row, c.col, c.before) }
         if let (s, before, _) = st.cols { putCols(s, before) }
+        if let (s, before, _) = st.memos { memoCache[s] = before; memoTouched.insert(s) }
         redoStack.append(st); future.append(revision); revision = history.popLast() ?? 0
         return st.cursor
     }
@@ -398,8 +401,22 @@ final class Workbook {
         guard let st = redoStack.popLast() else { return nil }
         for c in st.cells { try? place(c.sheet, c.row, c.col, c.after) }
         if let (s, _, after) = st.cols { putCols(s, after) }
+        if let (s, _, after) = st.memos { memoCache[s] = after; memoTouched.insert(s) }
         undoStack.append(st); history.append(revision); revision = future.popLast() ?? revision
         return st.cursor
+    }
+
+    // MARK: 메모(내용은 SheetMemos.swift)
+
+    func memos(_ s: Int) -> [CellMemo] {
+        if let l = memoCache[s] { return l }
+        let l = readMemos(s); memoCache[s] = l; return l
+    }
+    func setMemos(_ s: Int, _ list: [CellMemo], at cursor: (Int, Int, Int)) {
+        let l = list.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+        undoStack.append(Step(cells: [], cols: nil, memos: (s, memos(s), l), cursor: cursor)); if undoStack.count > 200 { undoStack.removeFirst(); if !history.isEmpty { history.removeFirst() } }
+        memoCache[s] = l; memoTouched.insert(s)
+        redoStack = []; future = []; history.append(revision); counter += 1; revision = counter
     }
 
     // MARK: 열 너비
@@ -564,8 +581,16 @@ final class Workbook {
                 touched.insert(i)
             }
         }
-        for i in touched.sorted() {
-            let l = try sheet(i)
+        // 메모가 달라진 시트. 시트 본문에 그림 연결(legacyDrawing)이 새로 생길 수 있어 본문을 쓰기 전에 한다.
+        var memoRoots: [Int: XNode] = [:]
+        for i in memoTouched.sorted() {
+            let root = try sheet(i).doc.root.copy()
+            try writeMemos(memos(i), sheet: i, into: &out, sheetRoot: root)
+            if root.children.count != (try sheet(i)).doc.root.children.count { memoRoots[i] = root }
+        }
+        for i in touched.union(memoRoots.keys).sorted() {
+            var l = try sheet(i)
+            if let r = memoRoots[i] { l.doc.root = r }
             if let value {
                 for (r, row) in l.rows {
                     for c in row.children where c.local == "c" && c.child("f") != nil {
@@ -634,6 +659,7 @@ final class Workbook {
             } }
             parts.append("\(n):\(String(h, radix: 16))")
         }
+        parts.append(MemoText.digest(w.sheets.indices.flatMap { s in w.memos(s).map { w.thread(s, $0) } }))
         return parts.joined(separator: " ")
     }
 }

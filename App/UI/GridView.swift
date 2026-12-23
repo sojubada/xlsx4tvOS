@@ -14,6 +14,8 @@ final class GridView: UIView {
     var pending: [String: String] = [:] { didSet { setNeedsDisplay() } }
     private(set) var cursor = Cell(row: 1, col: 1)
     private(set) var anchor = Cell(row: 1, col: 1)
+    /// 메모가 달린 칸(오른쪽 위 세모).
+    var memoCells: [(cell: Cell, threaded: Bool, done: Bool)] = [] { didSet { setNeedsDisplay() } }
     /// 수식을 짓는 동안 가리키는 범위.
     var pointing: (Cell, Cell)? { didSet { setNeedsDisplay() } }
     var onMove: (() -> Void)?
@@ -194,7 +196,7 @@ final class GridView: UIView {
             drawPending(c, pal)
             drawOverlays(c, CGRect(origin: q.origin, size: CGSize(width: w, height: h)), top: q.top, left: q.left, pal)
             c.restoreGState()
-            c.saveGState(); c.clip(to: q.screen); drawSelection(c, pal); c.restoreGState()
+            c.saveGState(); c.clip(to: q.screen); drawMemos(c, q.screen); drawSelection(c, pal); c.restoreGState()
         }
         if fr > 0 { c.setFillColor(pal.dividerColor.cgColor); c.fill(CGRect(x: headW, y: bodyY - 1, width: bounds.width, height: 2)) }
         if fc > 0 { c.setFillColor(pal.dividerColor.cgColor); c.fill(CGRect(x: bodyX - 1, y: headH, width: 2, height: bounds.height)) }
@@ -232,6 +234,16 @@ final class GridView: UIView {
             c.interpolationQuality = .high
             c.draw(img, in: CGRect(x: -f.width / 2, y: -f.height / 2, width: f.width, height: f.height))
             c.restoreGState()
+        }
+    }
+
+    private func drawMemos(_ c: CGContext, _ view: CGRect) {
+        for m in memoCells where m.cell.row <= rows && m.cell.col <= cols {
+            let g = merge(m.cell) ?? (m.cell, m.cell), r = rect(g.0, g.1)
+            guard r.width > 2, r.intersects(view) else { continue }
+            let k = min(18, r.height * 0.45)
+            c.setFillColor(Theme.rgb(m.done ? 0x9A9AA5 : m.threaded ? 0x7A3EB1 : 0xD93025).cgColor)
+            c.move(to: CGPoint(x: r.maxX - k, y: r.minY)); c.addLine(to: CGPoint(x: r.maxX, y: r.minY)); c.addLine(to: CGPoint(x: r.maxX, y: r.minY + k)); c.closePath(); c.fillPath()
         }
     }
 
