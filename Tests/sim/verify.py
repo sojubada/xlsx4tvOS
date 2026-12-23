@@ -23,3 +23,4 @@ ck("새 문서와 합계", lambda: [x.value for x in c(f"{o}/files/새로 만든
 M = f"{o}/files/3-memo (편집).xlsx"
 ck("메모와 답글", lambda: "의견\n둘째 줄" in c(M)["예산"]["E5"].comment.text and "답글" in c(M)["예산"]["E5"].comment.text and "옛 노트" in c(M)["예산"]["A3"].comment.text)
 ck("답글 연결·해결 표시", lambda: (lambda x: x.count("parentId") == 1 and x.count('done="1"') == 1)(zipfile.ZipFile(M).read("xl/threadedComments/threadedComment1.xml").decode()))
+ck("목록에서 친 글자가 본문에 없음", lambda: c(M)["예산"]["E5"].value == "=SUM(E2:E4)")
