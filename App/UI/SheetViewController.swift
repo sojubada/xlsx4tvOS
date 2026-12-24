@@ -262,8 +262,14 @@ final class SheetViewController: EditorViewController {
             Tool(id: "goto", icon: "ic.ed.goto", title: "주소로 가기", run: w { $0.askGoto() }),
             Tool(id: "find", icon: "ic.ed.find", title: "찾기", run: w { $0.askFind() }),
             Tool(id: "dark", icon: "ic.vw.night", title: "어두운 바탕", isOn: on { $0.grid.dark }, run: w { s in s.grid.dark.toggle(); UserDefaults.standard.set(s.grid.dark, forKey: "sheet.dark"); s.refresh() }),
+            printTool,
             Tool(id: "close", icon: "ic.fl.close", title: "닫기", run: w { $0.askClose() }),
         ]
+    }
+    override func printSource() -> PrintSource? {
+        guard grid.pending.isEmpty else { toast("계산이 끝난 뒤 인쇄해 주십시오"); return nil }
+        let s = grid.selection
+        return SheetPrint(book: grid.book, sheet: grid.sheet, sheets: tabs.tabs.map { ($0.index, wb.printSetup($0.index)) }, selection: grid.cursor == grid.anchor ? nil : .init(rows: s.rows, cols: s.cols))
     }
     private func pickColor(fill: Bool) {
         let l: [(String, UInt32?)] = [(fill ? "채우지 않음" : "자동", nil)] + (fill ? [("연노랑", 0xFFF2CC), ("연초록", 0xE2F0D9), ("연파랑", 0xDDEBF7), ("연빨강", 0xFCE4E4)] : []) + Theme.palette.map { ($0.0, $0.1) }

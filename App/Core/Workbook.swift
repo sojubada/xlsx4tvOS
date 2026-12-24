@@ -153,6 +153,9 @@ final class Workbook {
         return l
     }
 
+    /// 시트 XML 의 뿌리(인쇄 설정을 읽는 데 쓴다).
+    func sheetRoot(_ i: Int) -> XNode? { (try? sheet(i))?.doc.root }
+
     private func node(_ s: Int, _ row: Int, _ col: Int) throws -> XNode? {
         let name = CellRef.name(row, col)
         return try sheet(s).rows[row]?.children.first { $0.local == "c" && $0.attr("r") == name }

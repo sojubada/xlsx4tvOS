@@ -124,7 +124,8 @@ enum SheetPainter {
 
     /// 그리기 목록 하나를 그린다(타일·차트·도형 공용). ctx 는 이미 시트 pt 좌표로 맞춰져 있어야 한다.
     /// P6: 다크모드 색상 변환과 글자 굵기·최소 크기는 모두 이 경로의 `palette` 인자 하나로 통일한다.
-    static func drawCommands(_ ctx: CGContext, _ dl: OpaquePointer, _ palette: SheetPalette = .lightDefault) {
+    /// 인쇄할 때는 화면용 표시(메모 세모·필터 단추)와, 고르지 않았으면 눈금선을 뺀다.
+    static func drawCommands(_ ctx: CGContext, _ dl: OpaquePointer, _ palette: SheetPalette = .lightDefault, grid: Bool = true, marks: Bool = true) {
         let count = Int(as_drawlist_count(dl))
         guard count > 0, let cmdPtr = as_drawlist_commands(dl) else { return }
         var strLen: UInt32 = 0
@@ -143,6 +144,7 @@ enum SheetPainter {
                 ctx.setFillColor(palette.fillColor(cmd.color1, alphaOverride: patternDensity(cmd.sub_type)))
                 ctx.fill(cgRect(cmd.rect))
             case 3: // Line (rect = x1,y1,x2,y2)
+                if !grid, cmd.sub_type == 0 { continue }
                 drawLine(ctx, cmd, palette)
             case 4: // Text
                 // 오프셋+길이를 Int 로 더한다(UInt32 끼리 더하면 넘칠 때 앱이 죽는다).
@@ -152,6 +154,7 @@ enum SheetPainter {
                 let text = String(decoding: UnsafeRawBufferPointer(start: raw, count: len), as: UTF8.self)
                 drawText(ctx, text, cmd, palette)
             case 5: // Marker: 0 = 메모(오른쪽 위 빨간 삼각형), 1 = 자동 필터 단추
+                if !marks { continue }
                 let r = cgRect(cmd.rect)
                 // 메모 표시(Marker)는 다크모드에서도 원본 색 그대로 유지
                 ctx.setFillColor(cgColor(cmd.color1))
