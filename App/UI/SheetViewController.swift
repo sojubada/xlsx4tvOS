@@ -505,6 +505,7 @@ final class SheetViewController: EditorViewController {
     }
     override func contentUp(_ p: CGPoint) { pointingFrom = nil }
     override func contentWheel(_ n: Int, _ p: CGPoint) { grid.scroll(dx: 0, dy: CGFloat(-n) * 100) }
+    override func contentPan(_ dx: CGFloat) { grid.scroll(dx: dx, dy: 0) }
     override func contentSecondary(_ p: CGPoint) {
         commitEditing()
         let g = stage.convert(p, to: grid)

@@ -1,0 +1,23 @@
+{
+ "scenario": "Tests/sim/pointer-steps.json",
+ "seed": {
+  "Tests/fixtures/1-sample.xlsx": "Library/Caches/Files"
+ },
+ "launch_args": [
+  "-keyboard.setupOffered",
+  "YES",
+  "-autopilot",
+  "until 새 문서;wait 1;pointto 새 문서;pointto 이 기기;until 1-sample.xlsx;wait 2;pointto 1-sample;until 인건비;wait 4;point 365 248"
+ ],
+ "collect": "Library/Caches/Diag/*",
+ "log_forbid": [
+  [
+   "열기 실패",
+   "open failed"
+  ],
+  [
+   "읽기 실패",
+   "parse failed"
+  ]
+ ]
+}

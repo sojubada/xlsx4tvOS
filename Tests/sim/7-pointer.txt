@@ -1,0 +1,44 @@
+# 리모컨만으로(마우스 없음): 쓸기 = 포인터, 가운데 = 누르기, 길게 = 메뉴, 누른 채 쓸기 = 끌기
+until 새 문서
+pointer off
+pointto 이 기기
+pclick
+until 1-sample.xlsx
+pointto 1-sample.xlsx
+pclick
+until 인건비
+wait 1
+pointer off
+point 365 248
+pclick
+expect B2
+shot 01-cell
+pdrag 0 90
+expect B2:B
+shot 02-drag
+phold
+expect 칸 색
+wait 0.5
+shot 03-menu
+pointto 취소
+pclick
+wait 0.8
+point 365 207
+pdouble
+wait 0.5
+expect 입력 중
+shot 04-edit
+key esc
+pointto 굵게
+pclick
+wait 0.8
+shot 05-toolbar
+# 오른쪽·아래 끝을 다시 밀면 넘어간다
+point 1500 600
+swipe 1400 0
+swipe 900 0
+shot 06-push-right
+swipe 0 1400
+swipe 0 1000
+wait 0.4
+shot 07-push-down
