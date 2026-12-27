@@ -9,7 +9,7 @@ pclick
 until 인건비
 wait 1
 pointer off
-point 365 248
+point 365 207
 pclick
 expect B2
 shot 01-cell
@@ -21,14 +21,18 @@ expect 칸 색
 wait 0.5
 shot 03-menu
 pointto 취소
+shot 03b-cancel
 pclick
 wait 0.8
+shot 03c-after
+absent 칸 색
 point 365 207
 pdouble
 wait 0.5
 expect 입력 중
 shot 04-edit
 key esc
+wait 0.8
 pointto 굵게
 pclick
 wait 0.8

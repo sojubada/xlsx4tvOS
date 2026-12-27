@@ -17,7 +17,7 @@
  {
   "name": "진짜 가운데 단추: 문서 열기",
   "press": "select",
-  "waitFor": "인건비",
+  "waitFor": "A1",
   "timeout": 30,
   "wait": 12,
   "shot": "p3-doc"
@@ -34,13 +34,13 @@
   "name": "메뉴 단추: 메뉴만 닫기",
   "press": "menu",
   "gone": "칸 색",
-  "waitFor": "인건비"
+  "waitFor": "B3"
  },
  {
   "name": "방향 단추는 예전 그대로",
   "press": "right",
   "wait": 1,
-  "waitFor": "인건비",
+  "waitFor": "C3",
   "shot": "p5-after"
  },
  {
