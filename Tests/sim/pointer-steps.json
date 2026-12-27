@@ -33,7 +33,7 @@
  {
   "name": "메뉴 단추: 메뉴만 닫기",
   "press": "menu",
-  "gone": "칸 색",
+  "gone": "오려 두기",
   "waitFor": "B3"
  },
  {
