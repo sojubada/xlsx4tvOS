@@ -45,7 +45,7 @@ extension SheetViewController {
 
     var sheetCommands: [CommandGroup] {
         let a = area, l = look(), s = grid.sheet, many = a.rows.count * a.cols.count > 1, me = "\(CellRef.area(a.rows, a.cols))"
-        let cell = CommandGroup(title: "서식", icon: "ic.ch.font", items: [
+        let cell = CommandGroup(title: "서식", icon: "ic.ch.font", items: [Command]([
             Command("글꼴", hint: l.font) { self.pickFont(l.font) { f in self.paint(CellPatch(font: f)) } },
             Command("글자 크기", hint: Workbook.trim(l.size)) { self.askSize() },
             Command("글자 크게") { self.paint(CellPatch(size: TextSizes.step(l.size, 1))) }, Command("글자 작게") { self.paint(CellPatch(size: TextSizes.step(l.size, -1))) },
@@ -56,8 +56,8 @@ extension SheetViewController {
             Command("표시 형식 직접 적기") { self.askFormat() }, Command("칸 스타일") { self.styleMenu() },
             Command("서식 복사", hint: "그다음 바를 곳에서 ‘서식 바르기’") { self.copyStyle() }, Command("서식 바르기", enabled: self.brushStyle != nil) { self.pasteStyle() },
             Command("서식 지우기") { self.paint(CellPatch(clear: true)) },
-        ])
-        let align = CommandGroup(title: "맞춤·칸", icon: "ic.pa.alignc", items: [
+        ]))
+        let align = CommandGroup(title: "맞춤·칸", icon: "ic.pa.alignc", items: [Command]([
             Command("왼쪽", on: l.align == "left") { self.paint(CellPatch(align: "left")) }, Command("위쪽", on: l.vertical == "top") { self.paint(CellPatch(vertical: "top")) },
             Command("가운데", on: l.align == "center") { self.paint(CellPatch(align: "center")) }, Command("세로 가운데", on: l.vertical == "center") { self.paint(CellPatch(vertical: "center")) },
             Command("오른쪽", on: l.align == "right") { self.paint(CellPatch(align: "right")) }, Command("아래쪽", on: l.vertical.isEmpty || l.vertical == "bottom") { self.paint(CellPatch(vertical: "bottom")) },
@@ -68,8 +68,8 @@ extension SheetViewController {
             Command("행 높이 자동") { self.act("행 높이") { try self.wb.rowHeight(s, a.rows, nil, cursor: self.here) } }, Command("열 너비를 내용에 맞추기") { self.fitWidths() },
             Command("행 숨기기") { self.act("행 숨기기") { try self.wb.hide(s, rows: a.rows, true, cursor: self.here) } }, Command("열 숨기기") { self.act("열 숨기기") { try self.wb.hide(s, cols: a.cols, true, cursor: self.here) } },
             Command("숨긴 행 보이기") { self.act("행 보이기") { try self.wb.hide(s, rows: (many ? a.rows : 1...CellRef.maxRow), false, cursor: self.here) } }, Command("숨긴 열 보이기") { self.act("열 보이기") { try self.wb.hide(s, cols: (many ? a.cols : 1...max(1, self.grid.lastUsed.col)), false, cursor: self.here) } },
-        ])
-        let edit = CommandGroup(title: "편집", icon: "ic.ed.paste", items: [
+        ]))
+        let edit = CommandGroup(title: "편집", icon: "ic.ed.paste", items: [Command]([
             Command("위에 행 넣기", hint: "\(a.rows.count)행") { self.slide(row: true, insert: true) }, Command("왼쪽에 열 넣기", hint: "\(a.cols.count)열") { self.slide(row: false, insert: true) },
             Command("행 지우기", hint: "\(a.rows.count)행") { self.slide(row: true, insert: false) }, Command("열 지우기", hint: "\(a.cols.count)열") { self.slide(row: false, insert: false) },
             Command("복사", hint: "⌘/Ctrl+C") { self.copyCells(cut: false) }, Command("오려 두기", hint: "⌘/Ctrl+X") { self.copyCells(cut: true) },
@@ -78,21 +78,21 @@ extension SheetViewController {
             Command("아래로 채우기", enabled: a.rows.count > 1, hint: "⌘/Ctrl+D") { self.fill(down: true) },
             Command("오른쪽으로 채우기", enabled: a.cols.count > 1, hint: "⌘/Ctrl+R") { self.fill(down: false) }, Command("내용 지우기", hint: "Delete") { self.clearCells() },
             Command("찾기·바꾸기", hint: "⌘/Ctrl+F") { self.askFind() }, Command("주소로 가기", hint: "⌘/Ctrl+G") { self.askGoto() },
-        ])
-        let ins = CommandGroup(title: "삽입·개체", icon: "ic.ct.insert", items: [
+        ]))
+        let ins = CommandGroup(title: "삽입·개체", icon: "ic.ct.insert", items: [Command]([
             Command("차트 만들기", hint: CellRef.area(dataArea.rows, dataArea.cols)) { self.chartMenu() }, Command("그림 넣기") { self.addPicture() },
             Command("글상자 넣기") { self.askShape("textBox") }, Command("도형 넣기") { self.shapeMenu() },
             Command("표로 만들기·풀기", hint: "⌘/Ctrl+T") { self.tableMenu() }, Command("링크", hint: "⌘/Ctrl+K") { self.askLink() },
             Command("기호") { self.pickSymbol { c in self.type(c) } }, Command("개체 고르기·고치기", enabled: !self.objects.isEmpty, hint: "\(self.objects.count)개") { self.objectMenu() },
-        ])
-        let f = CommandGroup(title: "수식", icon: "ic.tb.sum", items: [
+        ]))
+        let f = CommandGroup(title: "수식", icon: "ic.tb.sum", items: [Command]([
             Command("합계", hint: "Alt+=") { self.autoSum() }, Command("함수 고르기") { self.functionMenu() },
             Command("평균") { self.autoFunc("AVERAGE") }, Command("개수") { self.autoFunc("COUNT") }, Command("최댓값") { self.autoFunc("MAX") }, Command("최솟값") { self.autoFunc("MIN") },
             Command("이름 붙이기", hint: me) { self.askName() }, Command("이름 목록", enabled: !self.wb.names.isEmpty, hint: "\(self.wb.names.count)개") { self.nameMenu() },
             Command("수식 보이기", on: self.showsFormulas) { self.toggleFormulas() }, Command("다시 계산", hint: "F9") { self.recalc() },
-        ])
+        ]))
         let has = wb.filterArea(s) != nil
-        let data = CommandGroup(title: "데이터", icon: "ic.tb.sort", items: [
+        let data = CommandGroup(title: "데이터", icon: "ic.tb.sort", items: [Command]([
             Command("오름차순 정렬", hint: "\(CellRef.letters(grid.cursor.col))열") { self.quickSort(false) }, Command("내림차순 정렬", hint: "\(CellRef.letters(grid.cursor.col))열") { self.quickSort(true) },
             Command("여러 기준으로 정렬") { self.sortBy() }, Command(has ? "필터 풀기" : "필터 걸기", on: has) { self.toggleFilter() },
             Command("이 열에서 골라 보기", enabled: has) { self.filterMenu() }, Command("중복된 줄 지우기") { self.dedupe() },
@@ -100,16 +100,16 @@ extension SheetViewController {
             Command("조건부 서식") { self.conditionMenu() }, Command("조건부 서식 지우기", enabled: !self.wb.conditions(s).isEmpty, hint: "\(self.wb.conditions(s).count)개") { self.clearConditions() },
             Command("행 묶기(윤곽)") { self.act("행 묶기") { try self.wb.outline(s, rows: a.rows, 1, cursor: self.here) } }, Command("행 묶음 풀기") { self.act("묶음 풀기") { try self.wb.outline(s, rows: a.rows, -1, cursor: self.here) } },
             Command("열 묶기(윤곽)") { self.act("열 묶기") { try self.wb.outline(s, cols: a.cols, 1, cursor: self.here) } }, Command("열 묶음 풀기") { self.act("묶음 풀기") { try self.wb.outline(s, cols: a.cols, -1, cursor: self.here) } },
-        ])
-        let sheet = CommandGroup(title: "시트", icon: "ic.fl.tabs", items: [
+        ]))
+        let sheet = CommandGroup(title: "시트", icon: "ic.fl.tabs", items: [Command]([
             Command("새 시트") { self.addSheet() }, Command("이름 바꾸기", hint: wb.sheets[s].name) { self.renameSheet() },
             Command("시트 복사") { var n = s; self.act("시트 복사", then: { self.go(n) }) { n = try self.wb.duplicateSheet(s, cursor: self.here) } }, Command("시트 지우기", enabled: wb.sheets.count > 1) { self.deleteSheet() },
             Command("왼쪽으로 옮기기", enabled: s > 0) { self.act("시트 옮기기", then: { self.go(s - 1) }) { try self.wb.moveSheet(s, to: s - 1, cursor: self.here) } }, Command("오른쪽으로 옮기기", enabled: s < wb.sheets.count - 1) { self.act("시트 옮기기", then: { self.go(s + 1) }) { try self.wb.moveSheet(s, to: s + 1, cursor: self.here) } },
             Command("이름표 색") { self.pickTint("이름표 색", none: "색 없음") { c in self.act("이름표 색") { try self.wb.tabColor(s, c, cursor: self.here) } } }, Command("시트 숨기기") { self.act("시트 숨기기", then: { self.go(self.tabs.tabs.first?.index ?? 0) }) { try self.wb.hideSheet(s, true, cursor: self.here) } },
             Command("숨긴 시트 보이기", enabled: wb.sheets.contains { $0.hidden }) { self.unhideSheet() }, Command(wb.isProtected(s) ? "시트 보호 풀기" : "시트 보호(암호 없이)", on: wb.isProtected(s)) { self.act("시트 보호") { try self.wb.protect(s, !self.wb.isProtected(s), cursor: self.here) } },
-        ])
+        ]))
         let frozen = grid.info.is_frozen, lines = wb.viewFlag(s, "showGridLines")
-        let page = CommandGroup(title: "보기·쪽", icon: "ic.pg.paper", items: [
+        let page = CommandGroup(title: "보기·쪽", icon: "ic.pg.paper", items: [Command]([
             Command(frozen ? "틀 고정 풀기" : "여기서 틀 고정", on: frozen, hint: frozen ? "" : "\(CellRef.name(grid.cursor.row, grid.cursor.col)) 위·왼쪽") { self.act("틀 고정") { try self.wb.freeze(s, row: frozen ? 1 : self.grid.cursor.row, col: frozen ? 1 : self.grid.cursor.col, cursor: self.here) } },
             Command("첫 행 고정") { self.act("틀 고정") { try self.wb.freeze(s, row: 2, col: 1, cursor: self.here) } },
             Command("눈금선 보기", on: lines) { self.act("눈금선") { try self.wb.setViewFlag(s, "showGridLines", !lines, cursor: self.here) } }, Command("어두운 바탕", on: grid.dark) { self.grid.dark.toggle(); UserDefaults.standard.set(self.grid.dark, forKey: "sheet.dark") },
@@ -117,7 +117,7 @@ extension SheetViewController {
             Command("쪽마다 되풀이할 제목 행", hint: "\(a.rows.lowerBound)~\(a.rows.upperBound)행") { self.act("제목 행") { try self.wb.printName(s, area: false, "$\(a.rows.lowerBound):$\(a.rows.upperBound)", cursor: self.here) }; self.toast("제목 행을 정했습니다") }, Command("여기서 쪽 나누기·잇기", enabled: a.rows.lowerBound > 1) { var on = false; self.act("쪽 나누기") { on = try self.wb.pageBreak(s, row: a.rows.lowerBound, cursor: self.here) }; self.toast(on ? "\(a.rows.lowerBound)행부터 새 쪽" : "쪽 나누기를 없앴습니다") },
             Command("여백") { self.marginMenu() }, Command("용지 방향") { self.choose("용지 방향", nil, [("세로", "portrait"), ("가로", "landscape")].map { t, v in (t, { self.act("용지 방향") { try self.wb.pageSetup(s, ["orientation": v], cursor: self.here) } }) }) },
             Command("머리글·바닥글(쪽 번호)") { self.askHeaderFooter() },
-        ])
+        ]))
         return [edit, cell, align, ins, f, data, sheet, page]
     }
     var sheetExports: [(title: String, ext: String, make: () throws -> Data)] {

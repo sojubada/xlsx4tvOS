@@ -193,6 +193,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         case HIDKey.f1: showHelp(); return true
         case HIDKey.f10: setTools(!inTools); return true
         case HIDKey.f8: showCommands(); return true
+        case HIDKey.f4 where !inMemos && wantsF4: return documentKey(code, m)
         case HIDKey.f4: !inMemos ? focusMemos(true) : panel.writer == nil ? showMemos(false) : focusMemos(false); return true
         case HIDKey.f2 where shift: composeMemo(); return true
         case HIDKey.escape where inMemos: focusMemos(false); return true
@@ -539,10 +540,18 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     var inspections: [(title: String, count: Int, clear: () -> Void)] { [] }
     var allTool: Tool { Tool(id: "all", icon: "ic.ap.menu", title: "모든 기능 (F8)", run: { [weak self] in self?.showCommands() }) }
 
+    var commandGroups: [CommandGroup] { [fileGroup] + commands + [reviewGroup] }
+    /// 지금 F4 를 문서가 쓰나(엑셀 수식의 $ 붙이기).
+    var wantsF4: Bool { false }
+    // 시험 연결에서 쓰는 것: 앱마다 자리의 뜻이 다르다(칸 주소·문단 번호·쪽/개체).
+    var testBusy: Bool { false }
+    func testGo(_ place: String) -> Bool { false }
+    func testValue(_ place: String) -> String? { nil }
+
     func showCommands() {
         guard presentedViewController == nil else { return }
         commitEditing(); setTools(false)
-        present(CommandSheet([fileGroup] + commands + [reviewGroup]), animated: false)
+        present(CommandSheet(commandGroups), animated: false)
     }
     private var fileGroup: CommandGroup {
         var l = [Command("저장", hint: "⌘/Ctrl+S") { self.save() }, Command("다른 이름·다른 곳에 저장", hint: "⇧⌘/Ctrl+S") { self.chooseSave() }, Command("인쇄", hint: "⌘/Ctrl+P") { self.printDocument() },

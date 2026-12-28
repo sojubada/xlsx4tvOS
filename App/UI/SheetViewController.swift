@@ -28,6 +28,30 @@ final class SheetViewController: EditorViewController {
     override var docInfo: DocInfo? { get { sheetInfo } set { sheetInfo = newValue } }
     override var inspections: [(title: String, count: Int, clear: () -> Void)] { sheetInspections }
 
+    override var wantsF4: Bool { editor.map { $0.model.plainText.hasPrefix("=") } ?? false }
+    /// 수식에서 글자 자리의 참조를 A1 → $A$1 → A$1 → $A1 로 돌린다.
+    func cycleAbsolute() {
+        guard let m = editor?.model else { return }
+        let t = m.plainText as NSString, at = m.focus.offset
+        let r = try! NSRegularExpression(pattern: "(?<![A-Za-z0-9_.])\\$?[A-Za-z]{1,3}\\$?[0-9]{1,7}(?![A-Za-z0-9_(])")
+        guard let k = r.matches(in: t as String, range: NSRange(location: 0, length: t.length)).last(where: { $0.range.location <= at && at <= NSMaxRange($0.range) }) else { return }
+        let old = t.substring(with: k.range), bare = old.replacingOccurrences(of: "$", with: ""), c = String(bare.prefix { $0.isLetter }), n = bare.dropFirst(c.count)
+        let list = ["\(c)\(n)", "$\(c)$\(n)", "\(c)$\(n)", "$\(c)\(n)"], new = list[((list.firstIndex(of: old) ?? 0) + 1) % 4]
+        func pos(_ o: Int) -> TextEditorModel.Pos { var p = m.focus; p.offset = o; return p }
+        m.setSelection(anchor: pos(k.range.location), focus: pos(NSMaxRange(k.range))); m.insert(new); placeEditor(); refresh()
+    }
+    override var testBusy: Bool { busy }
+    /// "B2", "B2:D5", "둘째 시트!A1"
+    override func testGo(_ p: String) -> Bool {
+        let k = p.components(separatedBy: "!")
+        if k.count == 2 { guard let i = wb.sheets.firstIndex(where: { $0.name == k[0] }) else { return false }; go(i) }
+        guard let b = CellRef.box(k.last!) else { return false }
+        picked = nil; grid.object = nil
+        b.r0 == b.r1 && b.c0 == b.c1 ? grid.select(.init(row: b.r0, col: b.c0)) : grid.select(rows: b.r0...b.r1, cols: b.c0...b.c1)
+        return true
+    }
+    override func testValue(_ p: String) -> String? { CellRef.box(p.components(separatedBy: "!").last!).map { shown($0.r0, $0.c0) } }
+
     init(wb: Workbook, book: SheetBook, ref: DocumentRef) {
         self.wb = wb; grid = GridView(book: book)
         super.init(ref: ref)
@@ -424,6 +448,7 @@ final class SheetViewController: EditorViewController {
         let k = HIDKey.self
         if let e = editor {
             switch code {
+            case k.f4: cycleAbsolute(); return true
             case k.returnKey, k.keypadEnter:
                 if alt { e.model.newline(); placeEditor(); return true }
                 commitEditing(); grid.move(sh ? -1 : 1, 0, extend: false); return true
@@ -569,7 +594,17 @@ final class SheetViewController: EditorViewController {
         var l: [(String, () -> Void)] = [("복사", { self.copyCells(cut: false) }), ("오려 두기", { self.copyCells(cut: true) })]
         if clip != nil || AppClipboard.text != nil { l.append(("붙이기", { self.pasteCells() })) }
         l += memoMenuItems
-        l += [("고치기", { self.beginEditing(self.raw(self.grid.cursor)); self.editorIsFull() }), ("지우기", { self.clearCells() }), ("행·열 넣기와 지우기", { self.rowColMenu() }), ("칸 합치기·나누기", { self.mergeCells() }), ("정렬·필터", { self.sortMenu() }), ("칸 색", { self.pickColor(fill: true) }), ("숫자 모양", { self.pickFormat() }), ("열 너비", { self.pickWidth() }), ("합계 넣기", { self.autoSum() })]
+        func add(_ t: String, _ f: @escaping () -> Void) { l.append((t, f)) }
+        add("고치기") { self.beginEditing(self.raw(self.grid.cursor)); self.editorIsFull() }
+        add("지우기") { self.clearCells() }
+        add("행·열 넣기와 지우기") { self.rowColMenu() }
+        add("칸 합치기·나누기") { self.mergeCells() }
+        add("정렬·필터") { self.sortMenu() }
+        add("칸 색") { self.pickColor(fill: true) }
+        add("숫자 모양") { self.pickFormat() }
+        add("열 너비") { self.pickWidth() }
+        add("합계 넣기") { self.autoSum() }
+        add("모든 기능") { self.showCommands() }
         choose(addr.text ?? "", nil, l)
     }
 }
