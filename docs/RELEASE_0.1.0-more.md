@@ -20,6 +20,12 @@
 | 모든 기능 창·색 고르기 | `Shared/UI/CommandSheet.swift` |
 | 기능 시험 연결 | `Shared/App/TestPort.swift`, `Shared/App/Autopilot.swift` |
 
+## 시험
+
+공개판 v0.1.0-33. 시뮬레이터(tvOS 16.4) 전체 시험 402항목 통과, 실패 1. 기능 목록의 자동 시험 95개 모두 통과([실행 52258066283](https://github.com/sojubada/xlsx4tvOS/actions/runs/52258066283)). 실패 1은 오른쪽 단추 메뉴를 짧게 줄인 뒤 대본이 옛 이름(칸 색)을 찾던 것이라 대본만 고치고 같은 앱 코드로 공개했다. 리모컨 시험(XCUITest)도 통과.
+
+**실제 애플TV, 실제 마이크로소프트 오피스에서는 아직 확인하지 못했다.** 저장한 파일은 python 라이브러리와 LibreOffice 로 열어 보았다.
+
 ## 기기에서 볼 것
 
 - [ ] 행을 넣은 파일을 엑셀에서 열어 수식·차트가 맞는지
