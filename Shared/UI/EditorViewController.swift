@@ -460,10 +460,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
         let store = FileStore.shared
         var items: [(String, () -> Void)] = []
         if let l = ref.location {
-            if AppProfile.current.keeps(l.name) {
-                items.append(("사본으로 저장", { self.write(to: l.sibling(self.copyName), replacing: self.copyName == l.name, askIfExists: true, then: then) }))
-                items.append(("원본에 덮어쓰기", { self.write(to: l, replacing: true, then: then) }))
-            }
+            items.append(("사본으로 저장", { self.write(to: l.sibling(self.copyName), replacing: self.copyName == l.name, askIfExists: true, then: then) }))
+            if AppProfile.current.keeps(l.name) { items.append(("원본에 덮어쓰기", { self.write(to: l, replacing: true, then: then) })) }
             if l.isRemote { items.append(("이 기기에 저장", { self.askName(folder: .local(path: store.folder + "/x"), then: then) })) }
         }
         items.append((ref.location == nil ? "이 기기에 저장" : "다른 이름으로 저장", { self.askName(folder: self.ref.location ?? .local(path: store.folder + "/x"), then: then) }))
@@ -477,6 +475,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
             var n = (v.first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "_")
             guard !n.isEmpty else { return }
             let own = AppProfile.current.keeps(self.ref.name) ? (self.ref.name as NSString).pathExtension : AppProfile.current.ext
+            if AppProfile.current.opens.contains((n as NSString).pathExtension.lowercased()) { n = (n as NSString).deletingPathExtension }
             if (n as NSString).pathExtension.lowercased() != own.lowercased() { n += "." + own }
             self.write(to: folder.sibling(n), replacing: false, askIfExists: true, then: then)
         }
@@ -541,6 +540,8 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
     var allTool: Tool { Tool(id: "all", icon: "ic.ap.menu", title: "모든 기능 (F8)", run: { [weak self] in self?.showCommands() }) }
 
     var commandGroups: [CommandGroup] { [fileGroup] + commands + [reviewGroup] }
+    /// ‘모든 기능’을 열 때 고치던 글을 끝내지 않을까(고른 글에 바로 적용하려고).
+    var keepsEditing: Bool { false }
     /// 지금 F4 를 문서가 쓰나(엑셀 수식의 $ 붙이기).
     var wantsF4: Bool { false }
     // 시험 연결에서 쓰는 것: 앱마다 자리의 뜻이 다르다(칸 주소·문단 번호·쪽/개체).
@@ -550,7 +551,7 @@ class EditorViewController: UIViewController, KeyCommandTarget, RemotePressTarge
 
     func showCommands() {
         guard presentedViewController == nil else { return }
-        commitEditing(); setTools(false)
+        if !keepsEditing { commitEditing() }; setTools(false)
         present(CommandSheet(commandGroups), animated: false)
     }
     private var fileGroup: CommandGroup {

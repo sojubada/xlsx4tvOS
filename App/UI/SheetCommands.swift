@@ -306,15 +306,29 @@ extension SheetViewController {
 
     // MARK: 데이터
 
+    /// 자료 범위에서 맨 아래의 합계 줄(위 칸들을 더하는 수식이 든 줄)은 뺀다. 같이 정렬하면 수식이 깨진다.
+    var listArea: Area {
+        let a = dataArea; guard area.rows.count * area.cols.count == 1 else { return a }
+        var last = a.rows.upperBound
+        func total(_ r: Int) -> Bool {
+            a.cols.contains { c in
+                guard let t = try? wb.editText(grid.sheet, r, c).uppercased(), t.hasPrefix("="), t.contains(":"), let p = t.firstIndex(of: "(") else { return false }
+                let col = CellRef.letters(c)
+                return ["SUM", "SUBTOTAL", "AVERAGE", "COUNT", "COUNTA", "MAX", "MIN", "AGGREGATE"].contains(String(t[t.index(after: t.startIndex)..<p])) && t.contains(":\(col)\(r - 1)")
+            }
+        }
+        while last > a.rows.lowerBound + 1, last != grid.cursor.row, total(last) { last -= 1 }
+        return Area(rows: a.rows.lowerBound...last, cols: a.cols)
+    }
     func quickSort(_ desc: Bool) {
-        let a = dataArea, c = grid.cursor.col, h = wb.looksLikeHeader(grid.sheet, a, value)
+        let a = listArea, c = grid.cursor.col, h = wb.looksLikeHeader(grid.sheet, a, value)
         guard a.cols.contains(c), a.rows.count > 1 else { return toast("정렬할 자료 안의 칸을 고르십시오") }
         act("정렬") { try self.wb.sort(self.grid.sheet, a, by: [(c, desc)], header: h, self.value, cursor: self.here) }
         toast("\(CellRef.area(a.rows, a.cols)) 를 \(CellRef.letters(c))열 \(desc ? "내림차순" : "오름차순")으로" + (h ? " (첫 줄은 제목)" : ""))
     }
     private func columns(_ a: Area, _ h: Bool) -> [(Int, String)] { a.cols.map { c in (c, h ? "\(CellRef.letters(c)) · \(shown(a.rows.lowerBound, c))" : "\(CellRef.letters(c))열") } }
     func sortBy() {
-        let a = dataArea, h = wb.looksLikeHeader(grid.sheet, a, value), cols = columns(a, h)
+        let a = listArea, h = wb.looksLikeHeader(grid.sheet, a, value), cols = columns(a, h)
         func next(_ keys: [(col: Int, desc: Bool)]) {
             let done: [(String, () -> Void)] = keys.isEmpty ? [] : [("이대로 정렬 (\(keys.count)개 기준)", { self.act("정렬") { try self.wb.sort(self.grid.sheet, a, by: keys, header: h, self.value, cursor: self.here) } })]
             choose(keys.isEmpty ? "첫째 기준" : "다음 기준", CellRef.area(a.rows, a.cols) + (h ? "  (첫 줄은 제목)" : ""), done + cols.filter { c in !keys.contains { $0.col == c.0 } }.prefix(20).map { c, t in (t, { self.choose(t, nil, [("오름차순", { next(keys + [(c, false)]) }), ("내림차순", { next(keys + [(c, true)]) })]) }) })
@@ -326,7 +340,7 @@ extension SheetViewController {
         choose("정렬·필터", nil, [("\(CellRef.letters(grid.cursor.col))열 오름차순", { self.quickSort(false) }), ("\(CellRef.letters(grid.cursor.col))열 내림차순", { self.quickSort(true) }), ("여러 기준으로 정렬", { self.sortBy() }), (has ? "필터 풀기" : "필터 걸기", { self.toggleFilter() })] + (has ? [("이 열에서 골라 보기", { self.filterMenu() })] : []))
     }
     func toggleFilter() {
-        let on = wb.filterArea(grid.sheet) == nil, a = dataArea
+        let on = wb.filterArea(grid.sheet) == nil, a = listArea
         if on, a.rows.count < 2 { return toast("제목과 자료가 든 칸을 고르십시오") }
         act("필터") { try self.wb.setFilter(self.grid.sheet, on ? a : nil, cursor: self.here) }
         toast(on ? "필터를 걸었습니다. ‘이 열에서 골라 보기’로 고릅니다" : "필터를 풀었습니다")
@@ -465,8 +479,11 @@ extension SheetViewController {
             s.series = rows.prefix(30).map { r in .init(name: side ? shown(r, hc) : "", nameRef: side ? ref(r...r, hc...hc) : nil, values: cols.map { num(r, $0) }, ref: ref(r...r, cols)) }
         } else {
             if side { s.categories = rows.map { shown($0, hc) }; s.categoryRef = ref(rows, hc...hc) }
-            s.series = cols.prefix(30).map { c in .init(name: head ? shown(hr, c) : "", nameRef: head ? ref(hr...hr, c...c) : nil, values: rows.map { num($0, c) }, ref: ref(rows, c...c)) }
+            // 글만 든 열(지역 이름 같은 것)은 계열로 치지 않는다.
+            let good = cols.filter { c in rows.contains { isNum($0, c) } }
+            s.series = (good.isEmpty ? Array(cols) : good).prefix(30).map { c in .init(name: head ? shown(hr, c) : "", nameRef: head ? ref(hr...hr, c...c) : nil, values: rows.map { num($0, c) }, ref: ref(rows, c...c)) }
         }
+        if !k.round { s.legend = s.series.count > 1 }
         s.title = s.series.count == 1 || k.round ? s.series.first?.name ?? "" : ""
         let o = grid.origin
         act("차트 만들기", then: { self.selectObject(self.objects.count - 1) }) { try self.wb.addChart(self.grid.sheet, s, (x: Double(o.x) + 12, y: Double(o.y) + 4, w: 380, h: 230), self.grid.axes, cursor: self.here) }
