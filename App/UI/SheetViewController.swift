@@ -35,8 +35,8 @@ final class SheetViewController: EditorViewController {
         let t = m.plainText as NSString, at = m.focus.offset
         let r = try! NSRegularExpression(pattern: "(?<![A-Za-z0-9_.])\\$?[A-Za-z]{1,3}\\$?[0-9]{1,7}(?![A-Za-z0-9_(])")
         guard let k = r.matches(in: t as String, range: NSRange(location: 0, length: t.length)).last(where: { $0.range.location <= at && at <= NSMaxRange($0.range) }) else { return }
-        let old = t.substring(with: k.range), bare = old.replacingOccurrences(of: "$", with: ""), c = String(bare.prefix { $0.isLetter }), n = bare.dropFirst(c.count)
-        let list = ["\(c)\(n)", "$\(c)$\(n)", "\(c)$\(n)", "$\(c)\(n)"], new = list[((list.firstIndex(of: old) ?? 0) + 1) % 4]
+        let old = t.substring(with: k.range), bare = old.replacingOccurrences(of: "$", with: ""), c = bare.prefix { $0.isLetter }.uppercased(), n = bare.dropFirst(c.count)
+        let list = ["\(c)\(n)", "$\(c)$\(n)", "\(c)$\(n)", "$\(c)\(n)"], new = list[((list.firstIndex(of: old.uppercased()) ?? 0) + 1) % 4]
         func pos(_ o: Int) -> Pos { var p = m.focus; p.offset = o; return p }
         m.setSelection(anchor: pos(k.range.location), focus: pos(NSMaxRange(k.range))); m.insert(new); placeEditor(); refresh()
     }
@@ -321,7 +321,14 @@ final class SheetViewController: EditorViewController {
         let l: [(String, CellPatch.Fmt)] = [("일반", .general), ("1,234 쉼표", .comma), ("1,234.00 쉼표·소수", .code("#,##0.00")), ("₩1,234 원", .won), ("$1,234.00 달러", .code("[$$-409]#,##0.00")), ("-1,234 빨간 음수", .code("#,##0;[Red]-#,##0")), ("12% 백분율", .percent), ("12.34% 백분율·소수", .code("0.00%")),
                                             ("2026-12-28 날짜", .date), ("2026년 12월 28일", .code("yyyy\"년\" m\"월\" d\"일\"")), ("12월 28일 (월)", .code("m\"월\" d\"일\" (aaa)")), ("14:30 시간", .code("h:mm")), ("2026-12-28 14:30", .code("yyyy-mm-dd h:mm")), ("1.23E+04 지수", .code("0.00E+00")), ("1/4 분수", .code("# ?/?")), ("글자 그대로", .code("@")),
                                             ("소수 자리 늘리기", .moreDecimals), ("소수 자리 줄이기", .lessDecimals)]
-        choose("숫자 모양", nil, l.map { f in (f.0, { self.paint(CellPatch(format: f.1)) }) } + [("직접 적기", { self.askFormat() })])
+        choose("숫자 모양", nil, l.map { f in (f.0, { self.paint(CellPatch(format: self.decimals(f.1))) }) } + [("직접 적기", { self.askFormat() })])
+    }
+    /// 모양이 ‘일반’인 칸은 지금 보이는 소수 자리에서 한 자리 늘리거나 줄인다(45.5 → 45.50).
+    private func decimals(_ f: CellPatch.Fmt) -> CellPatch.Fmt {
+        let m = master(grid.cursor), up = f == .moreDecimals
+        guard up || f == .lessDecimals, wb.formatCode(Int(wb.style(grid.sheet, m.row, m.col)) ?? 0) == "General" else { return f }
+        let t = shown(m.row, m.col), now = t.firstIndex(of: ".").map { t[t.index(after: $0)...].prefix { $0.isNumber }.count } ?? 0, n = max(0, min(15, now + (up ? 1 : -1)))
+        return .code(n == 0 ? "0" : "0." + String(repeating: "0", count: n))
     }
     func askFormat() {
         let m = master(grid.cursor), now = wb.formatCode(Int(wb.style(grid.sheet, m.row, m.col)) ?? 0)
@@ -604,12 +611,7 @@ final class SheetViewController: EditorViewController {
         add("고치기") { self.beginEditing(self.raw(self.grid.cursor)); self.editorIsFull() }
         add("지우기") { self.clearCells() }
         add("행·열 넣기와 지우기") { self.rowColMenu() }
-        add("칸 합치기·나누기") { self.mergeCells() }
         add("정렬·필터") { self.sortMenu() }
-        add("칸 색") { self.pickColor(fill: true) }
-        add("숫자 모양") { self.pickFormat() }
-        add("열 너비") { self.pickWidth() }
-        add("합계 넣기") { self.autoSum() }
         add("모든 기능") { self.showCommands() }
         choose(addr.text ?? "", nil, l)
     }

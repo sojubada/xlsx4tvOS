@@ -17,7 +17,7 @@ pdrag 0 90
 expect B2:B
 shot 02-drag
 phold
-expect 칸 색
+expect 정렬·필터
 wait 0.5
 shot 03-menu
 pointto 취소
@@ -25,7 +25,7 @@ shot 03b-cancel
 pclick
 wait 0.8
 shot 03c-after
-absent 칸 색
+absent 정렬·필터
 point 365 207
 pdouble
 wait 0.5

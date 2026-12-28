@@ -150,6 +150,7 @@ key f8
 wait 0.6
 tap 삽입·개체
 tap 그림 넣기
+maybe 이 기기
 until 6-pic.png
 tap 6-pic
 wait 2.5
@@ -212,6 +213,7 @@ key f8
 wait 0.6
 tap 파일
 tap PDF 로 내보내기
+maybe 이 기기
 wait 0.8
 tap 내보내기
 until 내보냈습니다

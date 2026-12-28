@@ -12,7 +12,7 @@ TrollStore 로 [릴리즈](https://github.com/sojubada/xlsx4tvOS/releases)의 `x
 - 글꼴·취소선·크기·색, 테두리, 칸 합치기, 줄 바꿈, 숫자 모양, 셀 스타일, 조건부 서식, 서식 복사
 - 정렬, 자동 필터, 중복 지우기, 글 나누기, 데이터 유효성, 찾기·모두 바꾸기, 표
 - 그림·도형·차트 넣기와 고치기, 틀 고정, 수식 보기, 확대
-- 인쇄 설정(영역·제목 행·머리글·바닥글), PDF·CSV·HTML 로 내보내기, csv 열기, 서식 파일로 시작
+- 인쇄 설정(영역·제목 행·머리글·바닥글), PDF·CSV 로 내보내기, csv 열기, 서식 파일로 시작
 
 모든 기능은 **F8**(또는 도구 막대의 첫 단추, ⌘/Ctrl+H)에 묶음으로 있습니다. 기능마다 됨·일부·없음은 [기능 목록](mcp/features/xlsx.txt), 세 앱을 모은 엑셀은 [docx4tvOS 의 mcp 폴더](https://github.com/sojubada/docx4tvOS/tree/main/mcp)에 있습니다.
 

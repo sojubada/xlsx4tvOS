@@ -15,7 +15,7 @@
 | 정렬·필터·중복 지우기·유효성·조건부 서식·표 | App/UI/SheetCommands.swift |
 | 그림·도형·차트 | App/UI/SheetCommands.swift, Shared/Core/Chart.swift |
 | 인쇄 설정·머리글·바닥글 | App/UI/SheetPrint.swift |
-| csv 열기, PDF·CSV·HTML 내보내기, 서식 파일 | App/Core/SheetTemplates.swift |
+| csv 열기, PDF·CSV 내보내기, 서식 파일 | App/Core/SheetTemplates.swift |
 | 계산 결함(XLOOKUP 등) 고침 | rust/argosheet |
 | 모든 기능 창·색 고르기 | `Shared/UI/CommandSheet.swift` |
 | 기능 시험 연결 | `Shared/App/TestPort.swift`, `Shared/App/Autopilot.swift` |

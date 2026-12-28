@@ -23,6 +23,7 @@ until 원격 시험.xlsx
 shot 03-list
 tap 원격 시험
 until 인건비
+wait 1.2
 key ctrl+g
 wait 0.8
 field 0 A12
