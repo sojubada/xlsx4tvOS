@@ -169,7 +169,7 @@ final class TextEditorModel {
     private func rawDeleteSelection() {
         guard hasSelection else { return }
         if let tr = tracker {
-            let (a, _) = ordered, forward = !Pos.less(focus, anchor)
+            let (a, _) = ordered, forward = Pos.less(focus, anchor)
             for (path, r) in selectedRanges() where !r.isEmpty {
                 blocks.edit(path) { l, i in
                     guard case .para(let p) = l[i] else { return }

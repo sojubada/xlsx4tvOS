@@ -37,7 +37,7 @@ final class SheetViewController: EditorViewController {
         guard let k = r.matches(in: t as String, range: NSRange(location: 0, length: t.length)).last(where: { $0.range.location <= at && at <= NSMaxRange($0.range) }) else { return }
         let old = t.substring(with: k.range), bare = old.replacingOccurrences(of: "$", with: ""), c = String(bare.prefix { $0.isLetter }), n = bare.dropFirst(c.count)
         let list = ["\(c)\(n)", "$\(c)$\(n)", "\(c)$\(n)", "$\(c)\(n)"], new = list[((list.firstIndex(of: old) ?? 0) + 1) % 4]
-        func pos(_ o: Int) -> TextEditorModel.Pos { var p = m.focus; p.offset = o; return p }
+        func pos(_ o: Int) -> Pos { var p = m.focus; p.offset = o; return p }
         m.setSelection(anchor: pos(k.range.location), focus: pos(NSMaxRange(k.range))); m.insert(new); placeEditor(); refresh()
     }
     override var testBusy: Bool { busy }
@@ -551,7 +551,9 @@ final class SheetViewController: EditorViewController {
         }
         guard grid.bounds.contains(g) else { return }
         if let h = grid.header(at: g) {
-            grid.select(rows: h.row.map { $0...$0 } ?? 1...max(1, h.col == nil ? grid.lastUsed.row : grid.lastUsed.row), cols: h.col.map { $0...$0 } ?? 1...grid.lastUsed.col); return
+            let rows: ClosedRange<Int> = h.row == nil ? 1...max(1, grid.lastUsed.row) : h.row!...h.row!
+            let cols: ClosedRange<Int> = h.col == nil ? 1...max(1, grid.lastUsed.col) : h.col!...h.col!
+            grid.select(rows: rows, cols: cols); return
         }
         if let i = object(at: grid.sheetPoint(g)) {
             dragging = (i, grid.sheetPoint(g)); if picked != i { selectObject(i) } else { let now = CACurrentMediaTime(); if now - lastObjectTap < 0.45 { dragging = nil; editObject(i) }; lastObjectTap = now }
@@ -567,9 +569,12 @@ final class SheetViewController: EditorViewController {
     override func contentDrag(_ p: CGPoint) {
         let g = stage.convert(p, to: grid)
         if let d = dragging, let i = picked, objects.indices.contains(i) {
-            let q = grid.sheetPoint(g), o = objects[i], x = q.x - d.from.x, y = q.y - d.from.y
-            let f = CGRect(x: o.x, y: o.y, width: o.w, height: o.h), corner = abs(d.from.x - f.maxX) < 10 && abs(d.from.y - f.maxY) < 10
-            grid.object = corner ? CGRect(x: f.minX, y: f.minY, width: max(8, f.width + x), height: max(8, f.height + y)) : f.offsetBy(dx: x, dy: y); return
+            let q = grid.sheetPoint(g), o = objects[i]
+            let dx: CGFloat = q.x - d.from.x, dy: CGFloat = q.y - d.from.y
+            var f = CGRect(x: CGFloat(o.x), y: CGFloat(o.y), width: CGFloat(o.w), height: CGFloat(o.h))
+            let corner: Bool = abs(d.from.x - f.maxX) < 10 && abs(d.from.y - f.maxY) < 10
+            if corner { f.size.width = max(8, f.width + dx); f.size.height = max(8, f.height + dy) } else { f = f.offsetBy(dx: dx, dy: dy) }
+            grid.object = f; return
         }
         guard let c = grid.cell(at: g) else { return }
         if let f = pointingFrom { point(f, c); return }
@@ -580,7 +585,8 @@ final class SheetViewController: EditorViewController {
         pointingFrom = nil
         if dragging != nil, let i = picked, let b = grid.object, objects.indices.contains(i) {
             let o = objects[i]; dragging = nil
-            if abs(b.minX - o.x) + abs(b.minY - o.y) + abs(b.width - o.w) + abs(b.height - o.h) > 1 { reshape(i, b.minX - o.x, b.minY - o.y, b.width - o.w, b.height - o.h) }
+            let dx = Double(b.minX) - o.x, dy = Double(b.minY) - o.y, dw = Double(b.width) - o.w, dh = Double(b.height) - o.h
+            if max(abs(dx), abs(dy)) > 1 || max(abs(dw), abs(dh)) > 1 { reshape(i, dx, dy, dw, dh) }
         }
         dragging = nil
     }
