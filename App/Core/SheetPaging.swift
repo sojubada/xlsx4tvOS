@@ -13,6 +13,7 @@ struct SheetPrintSetup: Equatable {
     var areas: [Area] = []
     var titleRows: ClosedRange<Int>?, titleCols: ClosedRange<Int>?
     var gridLines = false, centerH = false, centerV = false
+    var header = "", footer = "", headerAt = 21.6, footerAt = 21.6   // 종이 끝에서의 거리
 
     /// 배율이나 쪽 맞춤을 사람이 정해 둔 시트인가.
     var hasScale: Bool { fitWide != nil || scale != 1 }
@@ -34,7 +35,9 @@ struct SheetPrintSetup: Equatable {
         if let m = r.child("pageMargins") {
             func v(_ k: String, _ d: Double) -> Double { m.attr(k).flatMap(Double.init).map { min(max(0, $0), 5) * 72 } ?? d }
             left = v("left", left); right = v("right", right); top = v("top", top); bottom = v("bottom", bottom)
+            headerAt = v("header", headerAt); footerAt = v("footer", footerAt)
         }
+        if let h = r.child("headerFooter") { header = h.child("oddHeader")?.allText ?? ""; footer = h.child("oddFooter")?.allText ?? "" }
         if let o = r.child("printOptions") { gridLines = on(o.attr("gridLines")); centerH = on(o.attr("horizontalCentered")); centerV = on(o.attr("verticalCentered")) }
         func breaks(_ n: String) -> [Int] { r.child(n)?.all("brk").compactMap { $0.attr("id").flatMap(Int.init) }.filter { $0 > 0 }.sorted() ?? [] }
         rowBreaks = breaks("rowBreaks"); colBreaks = breaks("colBreaks")

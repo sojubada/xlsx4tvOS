@@ -1,0 +1,243 @@
+until 새 문서
+tap 이 기기
+until 4-ops.xlsx
+shot 01-files
+tap 4-ops
+until 이름
+wait 1
+# 수량 큰 순서로(C 열)
+key ctrl+g
+wait 0.8
+field 0 C2
+tap 확인
+wait 0.5
+key f8
+until 데이터
+shot 02-commands
+tap 데이터
+tap 내림차순 정렬
+wait 1.8
+expect 200
+shot 03-sorted
+# 필터: 부산만
+key ctrl+g
+wait 0.8
+field 0 B2
+tap 확인
+key f8
+wait 0.6
+tap 데이터
+tap 필터 걸기
+wait 1.6
+key f8
+wait 0.6
+tap 데이터
+tap 이 열에서 골라 보기
+wait 0.6
+tap 값 하나만 보기
+wait 0.6
+tap 부산
+wait 1.8
+shot 04-filtered
+key f8
+wait 0.6
+tap 데이터
+tap 이 열에서 골라 보기
+wait 0.6
+tap 이 열 모두 보기
+wait 1.8
+# 바꾸기
+key ctrl+f
+wait 0.8
+field 0 부산
+field 1 울산
+tap 확인
+wait 0.8
+tap 이 시트에서 모두
+wait 1.6
+# 행 넣기: 수식이 따라가야 한다
+key ctrl+g
+wait 0.8
+field 0 A3
+tap 확인
+key f8
+wait 0.6
+tap 편집
+tap 위에 행 넣기
+wait 1.8
+type tofh
+key enter
+wait 1.2
+# 글꼴·취소선·칸 합치기
+key ctrl+g
+wait 0.8
+field 0 A1
+tap 확인
+key ctrl+5
+wait 1.2
+key f8
+wait 0.6
+tap 서식
+shot 05-format
+tap 글꼴
+wait 0.6
+tap 바탕
+wait 1.4
+key ctrl+g
+wait 0.8
+field 0 A11
+tap 확인
+key shift+right shift+right
+key f8
+wait 0.6
+tap 맞춤·칸
+tap 합치고 가운데
+wait 1.6
+# 조건부 서식: 막대
+key ctrl+g
+wait 0.8
+field 0 C2
+tap 확인
+key shift+down shift+down shift+down shift+down shift+down
+key f8
+wait 0.6
+tap 데이터
+tap 조건부 서식
+wait 0.6
+tap 막대로 보기
+wait 1.6
+# 글 나누기
+key ctrl+g
+wait 0.8
+field 0 G1
+tap 확인
+key f8
+wait 0.6
+tap 데이터
+tap 글을 나눠
+wait 0.6
+tap 쉼표
+wait 1.6
+shot 06-edited
+# 차트
+key ctrl+g
+wait 0.8
+field 0 A1
+tap 확인
+key shift+down shift+down shift+down shift+right shift+right
+key f8
+wait 0.6
+tap 삽입·개체
+shot 07-insert
+tap 차트 만들기
+wait 0.6
+tap 꺾은선
+wait 2.2
+shot 08-chart
+key enter
+wait 0.6
+tap 제목
+wait 0.6
+field 0 판매 차트
+tap 확인
+wait 2
+key right right down
+wait 2
+shot 09-chart-edited
+key esc
+# 그림
+key f8
+wait 0.6
+tap 삽입·개체
+tap 그림 넣기
+until 6-pic.png
+tap 6-pic
+wait 2.5
+shot 10-picture
+key esc
+# 틀 고정, 새 시트, 이름
+key ctrl+g
+wait 0.8
+field 0 B2
+tap 확인
+key f8
+wait 0.6
+tap 보기·쪽
+shot 11-page
+tap 여기서 틀 고정
+wait 1.6
+key f8
+wait 0.6
+tap 보기·쪽
+tap 머리글·바닥글
+wait 0.6
+tap 아래 가운데에
+wait 1.6
+key f8
+wait 0.6
+tap 시트
+tap 새 시트
+wait 2
+type 5
+key enter
+wait 1.4
+key f8
+wait 0.6
+tap 시트
+tap 이름 바꾸기
+wait 0.8
+field 0 새로 만든
+tap 확인
+wait 1.8
+shot 12-new-sheet
+key f8
+wait 0.6
+tap 수식
+tap 함수 고르기
+wait 0.6
+tap 자주 쓰는 것
+wait 0.6
+tap SUM
+wait 0.8
+type A1:A1
+key enter
+wait 1.4
+# 되돌리고 다시
+key ctrl+z ctrl+z
+wait 1.6
+key ctrl+y ctrl+y
+wait 1.6
+# PDF 로 내보내기
+key f8
+wait 0.6
+tap 파일
+tap PDF 로 내보내기
+wait 0.8
+tap 내보내기
+until 내보냈습니다
+key ctrl+s
+until 사본으로 저장
+tap 사본으로 저장
+until 저장했습니다
+key ctrl+w
+until 최근 문서
+# CSV 를 열어 xlsx 로
+tap 이 기기
+until 5-list.csv
+tap 5-list
+until 번호
+wait 1
+shot 13-csv
+key ctrl+s
+until 사본으로 저장
+tap 사본으로 저장
+until 저장했습니다
+key ctrl+w
+until 최근 문서
+# 본보기 새 문서
+tap 새 문서
+wait 0.6
+tap 가계부
+until 날짜
+wait 1.4
+shot 14-template

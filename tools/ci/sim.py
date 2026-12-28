@@ -49,7 +49,7 @@ info = plistlib.load(open(f"{app}/Info.plist", "rb")); bid, exe = info["CFBundle
 sim("install", U, app)
 data = sim("get_app_container", U, bid, "data").strip()
 files = f"{data}/Library/Caches/Files"; os.makedirs(files, exist_ok=True)
-for f in glob.glob(f"Tests/fixtures/*.{ext}"): shutil.copy(f, files)
+for f in glob.glob(f"Tests/fixtures/*.{ext}") + glob.glob("Tests/fixtures/*.csv") * (ext == "xlsx") + glob.glob("Tests/fixtures/*.png"): shutil.copy(f, files)
 ap = f"{data}/Library/Caches/autopilot"
 
 for sc in sorted(glob.glob("Tests/sim/*.txt")):

@@ -69,6 +69,17 @@ final class GridView: UIView {
         return (Cell(row: Int(i.merge_start_row), col: Int(i.merge_start_col)), clamp(Cell(row: Int(i.merge_end_row), col: Int(i.merge_end_col))))
     }
 
+    /// 값 대신 수식을 보일 때, 그 칸의 수식.
+    var formula: ((Int, Int) -> String?)? { didSet { setNeedsDisplay() } }
+    /// 고른 개체(그림·차트·글상자)의 자리(시트 pt).
+    var object: CGRect? { didSet { setNeedsDisplay() } }
+    var axes: Workbook.Axes { .init(x: colX.map(Double.init), y: rowY.map(Double.init)) }
+    /// 화면의 점 → 시트 pt.
+    func sheetPoint(_ p: CGPoint) -> CGPoint { let x = (p.x - headW) / zoom, y = (p.y - headH) / zoom; return CGPoint(x: x < frozenW ? x : x + scroll.x, y: y < frozenH ? y : y + scroll.y) }
+    /// 지금 보이는 가운데(새 개체를 놓을 자리)와 고른 칸의 오른쪽.
+    var visibleOrigin: CGPoint { CGPoint(x: frozenW + scroll.x, y: frozenH + scroll.y) }
+    var origin: CGPoint { CGPoint(x: colX[min(selection.cols.upperBound, cols)], y: rowY[selection.rows.lowerBound - 1]) }
+
     // MARK: 좌표
 
     private var frozenW: CGFloat { colX[fc] }
@@ -193,8 +204,13 @@ final class GridView: UIView {
             if let dl = as_tile(book.ptr, UInt32(sheet), Float(q.origin.x), Float(q.origin.y), Float(w), Float(h), Float(zoom)) {
                 SheetPainter.drawCommands(c, dl, pal); as_drawlist_free(dl)
             }
+            if let f = formula { drawFormulas(c, pal, CGRect(origin: q.origin, size: CGSize(width: w, height: h)), f) }
             drawPending(c, pal)
             drawOverlays(c, CGRect(origin: q.origin, size: CGSize(width: w, height: h)), top: q.top, left: q.left, pal)
+            if let o = object {
+                c.setStrokeColor(Theme.rgb(0xFF8A00).cgColor); c.setLineWidth(4 / zoom); c.stroke(o)
+                c.setFillColor(Theme.rgb(0xFF8A00).cgColor); for x in [o.minX, o.maxX] { for y in [o.minY, o.maxY] { c.fill(CGRect(x: x - 5 / zoom, y: y - 5 / zoom, width: 10 / zoom, height: 10 / zoom)) } }
+            }
             c.restoreGState()
             c.saveGState(); c.clip(to: q.screen); drawMemos(c, q.screen); drawSelection(c, pal); c.restoreGState()
         }
@@ -205,9 +221,16 @@ final class GridView: UIView {
         if ms > 90 { DiagLog.debug(.render, "grid slow", detail: "ms=\(Int(ms)) zoom=\(zoom)") }
     }
 
-    private func drawPending(_ c: CGContext, _ pal: SheetPalette) {
-        guard !pending.isEmpty else { return }
-        for (k, v) in pending {
+    private func drawFormulas(_ c: CGContext, _ pal: SheetPalette, _ view: CGRect, _ f: (Int, Int) -> String?) {
+        let r0 = max(1, Self.find(rowY, view.minY)), r1 = min(lastUsed.row, Self.find(rowY, view.maxY) + 1), c0 = max(1, Self.find(colX, view.minX)), c1 = min(lastUsed.col, Self.find(colX, view.maxX) + 1)
+        guard r0 <= r1, c0 <= c1 else { return }
+        var l: [String: String] = [:]
+        for r in r0...r1 { for q in c0...c1 { if let t = f(r, q) { l[CellRef.name(r, q)] = t } } }
+        drawTexts(c, pal, l)
+    }
+    private func drawPending(_ c: CGContext, _ pal: SheetPalette) { drawTexts(c, pal, pending) }
+    private func drawTexts(_ c: CGContext, _ pal: SheetPalette, _ list: [String: String]) {
+        for (k, v) in list {
             guard let p = CellRef.parse(k), p.row <= rows, p.col <= cols else { continue }
             let r = CGRect(x: colX[p.col - 1], y: rowY[p.row - 1], width: colX[p.col] - colX[p.col - 1], height: rowY[p.row] - rowY[p.row - 1]).insetBy(dx: 0.5, dy: 0.5)
             c.setFillColor(pal.canvasBackground.cgColor); c.fill(r)

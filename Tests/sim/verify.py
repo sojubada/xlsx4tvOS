@@ -26,3 +26,18 @@ ck("답글 연결·해결 표시", lambda: (lambda x: x.count("parentId") == 1 a
 ck("목록에서 친 글자가 본문에 없음", lambda: c(M)["예산"]["E5"].value == "=SUM(E2:E4)")
 import glob
 ck("포커스 옮기기 실패 없음", lambda: not [l for f in glob.glob(f"{o}/*.log") for l in open(f, encoding="utf-8", errors="replace") if "focus not settled" in l])
+O = f"{o}/files/4-ops (편집).xlsx"
+P = lambda: c(O)["판매"]
+ck("큰 순서로 정렬 + 행 넣기", lambda: [P()[f"C{i}"].value for i in range(2, 9)] == [200, None, 50, 50, 31, 12, 7])
+ck("행 넣은 뒤 수식", lambda: P()["C9"].value == "=SUM(C2:C8)" and P()["E4"].value == "=C4*D4" and c(O)["참조"]["A1"].value == "=판매!E9")
+ck("바꾸기", lambda: [P()[f"B{i}"].value for i in (4, 5)] == ["울산", "울산"])
+ck("취소선·글꼴", lambda: P()["A1"].font.strike and P()["A1"].font.name == "바탕")
+ck("칸 합치기", lambda: "A11:C11" in [str(x) for x in P().merged_cells.ranges])
+ck("조건부 서식 막대", lambda: any(r.type == "dataBar" for x in P().conditional_formatting for r in x.rules))
+ck("글 나누기", lambda: [P()[f"{x}1"].value for x in "GHI"] == ["가", "나", "다"])
+ck("차트 만들고 제목", lambda: len(P()._charts) == 1 and "판매 차트" in zipfile.ZipFile(O).read("xl/charts/chart1.xml").decode())
+ck("그림 넣기", lambda: len(P()._images) == 1)
+ck("틀 고정·바닥글", lambda: P().freeze_panes == "B2" and "&P" in zipfile.ZipFile(O).read("xl/worksheets/sheet1.xml").decode().replace("&amp;", "&"))
+ck("새 시트", lambda: c(O).sheetnames[1] == "새로 만든" and c(O)["새로 만든"]["A1"].value == 5 and c(O)["새로 만든"]["A2"].value == "=SUM(A1:A1)")
+ck("PDF 내보내기", lambda: open(f"{o}/files/4-ops.pdf", "rb").read(5) == b"%PDF-")
+ck("CSV 를 xlsx 로", lambda: [x.value for x in c(glob.glob(f"{o}/files/5-list*.xlsx")[0]).active[2]] == [1, "홍, 길동", 1200])

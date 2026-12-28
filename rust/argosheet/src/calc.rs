@@ -719,7 +719,8 @@ impl FormulaParser {
 pub fn normalize_func_name(raw: &str) -> String {
     let up = raw.trim().to_ascii_uppercase();
     let stripped = up
-        .strip_prefix("_XLFN.")
+        .strip_prefix("_XLFN._XLWS.")
+        .or_else(|| up.strip_prefix("_XLFN."))
         .or_else(|| up.strip_prefix("_XLWS."))
         .unwrap_or(&up);
     stripped.to_string()
@@ -899,6 +900,7 @@ fn evaluate_workbook_on_this_thread(wb: &Workbook) -> WorkbookCalcResult {
         visiting: HashSet::new(),
         circular_warnings: &mut circular_warnings,
         range_cache: RangeCache::default(),
+        missing: false,
     };
 
     for addr in order {
@@ -992,6 +994,7 @@ pub fn eval_standalone_expr(
             visiting: HashSet::new(),
             circular_warnings: &mut warnings,
             range_cache: RangeCache::default(),
+            missing: false,
         };
         ev.eval_scalar(caller, expr)
     };
@@ -1213,6 +1216,9 @@ fn resolve_static_range_pair(
 // 4. 평가기 & 120개 함수 완전 디스패처
 // ============================================================================
 
+#[path = "calc_more.rs"]
+mod more;
+
 struct Evaluator<'a> {
     wb: &'a Workbook,
     ast_map: &'a HashMap<CellAddr, Expr>,
@@ -1221,6 +1227,8 @@ struct Evaluator<'a> {
     visiting: HashSet<CellAddr>,
     circular_warnings: &'a mut Vec<CellAddr>,
     range_cache: RangeCache,
+    /// 지금 칸의 수식에 계산하지 못하는 함수가 있었는가.
+    missing: bool,
 }
 
 /// SUMIFS·COUNTIFS 가 같은 범위를 수식마다 다시 펼치지 않도록 펼친 값을 들고 있는다.
@@ -1386,8 +1394,19 @@ impl<'a> Evaluator<'a> {
 
         if let Some(expr) = self.ast_map.get(&addr) {
             self.visiting.insert(addr);
+            // 모르는 함수가 든 수식은 파일에 있던 값을 그대로 쓴다. 저장할 때도 그 값이 남는다.
+            let outer = std::mem::replace(&mut self.missing, matches!(expr, Expr::Func { name, .. } if more::SPILL.contains(&name.as_str())));
             let raw_val = self.eval_expr(addr, expr);
-            let scalar = self.unwrap_to_scalar(addr, raw_val);
+            let mut scalar = self.unwrap_to_scalar(addr, raw_val);
+            if self.missing {
+                scalar = match self.read_raw_cell(addr) {
+                    Value::Blank => Value::Err(CalcErr::Name),
+                    // 예전 판이 저장값으로 잘못 적어 둔 안내 글.
+                    Value::Str(t) if t == "아직 계산하지 않는 함수" => Value::Err(CalcErr::Name),
+                    v => v,
+                };
+            }
+            self.missing = outer;
             self.visiting.remove(&addr);
             self.values.insert(addr, scalar.clone());
             return scalar;
@@ -1741,13 +1760,6 @@ impl<'a> Evaluator<'a> {
     }
 
     fn eval_function(&mut self, caller: CellAddr, name: &str, args: &[Expr]) -> Value {
-        if matches!(
-            name,
-            "XLOOKUP" | "FILTER" | "SORT" | "UNIQUE" | "SEQUENCE"
-        ) {
-            return Value::Str("아직 계산하지 않는 함수".to_string());
-        }
-
         match self.dispatch_func(caller, name, args) {
             Ok(v) => v,
             Err(e) => Value::Err(e),
@@ -3784,7 +3796,7 @@ impl<'a> Evaluator<'a> {
                 }
             }
 
-            _ => Err(CalcErr::Name),
+            _ => self.more_funcs(caller, name, args),
         }
     }
 
@@ -5367,11 +5379,32 @@ mod tests {
         assert_eq!(res.values[&c1], Value::Num(0.0));
         assert!(res.circular_warnings.contains(&c1));
 
-        // 동적 배열 미지원 표시 확인
+        // XLOOKUP 이 못 찾으면 #N/A
         assert_eq!(
             res.values[&CellAddr { sheet: 0, row: 1, col: 4 }],
-            Value::Str("아직 계산하지 않는 함수".to_string())
+            Value::Err(CalcErr::Na)
         );
+    }
+
+    #[test]
+    fn added_functions() {
+        let wb = make_test_wb(
+            &[("A1", Value::Str("가".into())), ("A2", Value::Str("나".into())), ("A3", Value::Str("다".into())), ("B1", Value::Num(10.0)), ("B2", Value::Num(20.0)), ("B3", Value::Num(30.0)),
+              ("D9", Value::Num(77.0)), ("E9", Value::Num(5.0))],
+            &[("C1", "_xlfn.XLOOKUP(\"나\",A1:A3,B1:B3)"), ("C2", "_xlfn.XLOOKUP(\"라\",A1:A3,B1:B3,\"없음\")"), ("C3", "_xlfn.XLOOKUP(25,B1:B3,A1:A3,,-1)"), ("C4", "AVERAGEIFS(B1:B3,B1:B3,\">10\")"),
+              ("C5", "SUM(_xlfn._xlws.FILTER(B1:B3,B1:B3>10))"), ("C6", "INDIRECT(\"B\"&2)*2"), ("C7", "ROUND(SIN(RADIANS(30)),6)"), ("C8", "ROUND(FV(0.05,10,-100),2)"), ("C9", "ROUND(RATE(10,-100,772.1735),4)"),
+              ("C10", "ISOWEEKNUM(DATE(2026,12,28))"), ("C11", "TEXTAFTER(\"a-b-c\",\"-\",-1)"), ("C12", "YEARFRAC(DATE(2026,1,1),DATE(2026,7,1))"), ("C13", "GCD(12,18)+LCM(4,6)+COMBIN(5,2)"),
+              ("D9", "CUBEVALUE(1)"), ("D10", "D9+1"), ("D11", "IFERROR(CUBEVALUE(1),0)"), ("E9", "_xlfn._xlws.SORT(B1:B3)")],
+        );
+        let r = evaluate_workbook(&wb);
+        let at = |a: &str| { let x = crate::parse::parse_range_1based(a).unwrap(); r.values[&CellAddr { sheet: 0, row: x.start_row, col: x.start_col }].clone() };
+        for (a, v) in [("C1", 20.0), ("C4", 25.0), ("C5", 50.0), ("C6", 40.0), ("C7", 0.5), ("C8", 1257.79), ("C9", 0.05), ("C10", 53.0), ("C12", 0.5), ("C13", 28.0), ("D9", 77.0), ("D10", 78.0), ("E9", 5.0)] {
+            assert_eq!(at(a), Value::Num(v), "{a}");
+        }
+        assert_eq!(at("C2"), Value::Str("없음".into()));
+        assert_eq!(at("C3"), Value::Str("나".into()));
+        assert_eq!(at("C11"), Value::Str("c".into()));
+        assert_eq!(at("D11"), Value::Err(CalcErr::Name));
     }
 
     // ---- 제미나이 P1b 추가 시험 ----

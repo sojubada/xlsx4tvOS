@@ -1,14 +1,15 @@
+import CoreText
 import UIKit
 
 /// 엑셀 시트의 인쇄. 파일에 적힌 인쇄 영역·방향·여백·제목 행을 따르고, 정해 둔 배율이 없으면 폭에 맞춘다.
 final class SheetPrint: PrintSource {
     var choices: [PrintChoice]
     let wanted: CGSize?
-    private let book: SheetBook, sheet: Int, sheets: [(index: Int, setup: SheetPrintSetup)], selection: SheetPrintSetup.Area?
+    private let book: SheetBook, sheet: Int, sheets: [(index: Int, setup: SheetPrintSetup)], selection: SheetPrintSetup.Area?, file: String
     static let most = 1000
 
-    init(book: SheetBook, sheet: Int, sheets: [(Int, SheetPrintSetup)], selection: SheetPrintSetup.Area?) {
-        self.book = book; self.sheet = sheet; self.sheets = sheets.map { (index: $0.0, setup: $0.1) }; self.selection = selection
+    init(book: SheetBook, sheet: Int, sheets: [(Int, SheetPrintSetup)], selection: SheetPrintSetup.Area?, file: String = "") {
+        self.file = file; self.book = book; self.sheet = sheet; self.sheets = sheets.map { (index: $0.0, setup: $0.1) }; self.selection = selection
         let me = sheets.first { $0.0 == sheet }?.1 ?? SheetPrintSetup()
         wanted = me.paperSize.map { CGSize(width: $0.0, height: $0.1) }
         var what = ["이 시트", "모든 시트 (\(sheets.count)개)"]
@@ -22,9 +23,9 @@ final class SheetPrint: PrintSource {
 
     func plan(_ paper: PrintPaper) -> () throws -> [PrintPage] {
         let what = at("what"), mode: SheetPaging.Mode = [.width, .file, .whole][at("fit")], turn = at("turn"), grid = at("grid") == 1
-        let list = what == 1 ? sheets : sheets.filter { $0.index == sheet }, pick = what == 2 ? selection : nil, book = self.book
+        let list = what == 1 ? sheets : sheets.filter { $0.index == sheet }, pick = what == 2 ? selection : nil, book = self.book, file = self.file
         return {
-            var out: [PrintPage] = []
+            var out: [(size: CGSize, setup: SheetPrintSetup, sheet: String, draw: (CGContext) -> Void)] = []
             for s in list {
                 let a = Axes(book, s.index)
                 let areas = pick.map { [$0] } ?? (s.setup.areas.isEmpty ? a.used.map { [$0] } ?? [] : s.setup.areas)
@@ -40,12 +41,28 @@ final class SheetPrint: PrintSource {
                         // 인쇄 영역을 정하지 않은 시트의 빈 쪽은 엑셀처럼 건너뛴다.
                         if pick == nil, set.areas.isEmpty, pages.count > 1, a.blank(p.area) { continue }
                         guard out.count < Self.most else { throw ZipError("쪽이 너무 많습니다(\(Self.most)쪽 넘음). 인쇄할 칸을 골라 ‘고른 칸’으로 인쇄해 주십시오.") }
-                        out.append(PrintPage(size: size) { c in a.draw(c, p, setup: set, margins: (m.l, m.t), inner: (iw, ih), grid: grid) })
+                        out.append((size, set, book.sheetInfo(s.index).map { sheetString($0.name) } ?? "", { c in a.draw(c, p, setup: set, margins: (m.l, m.t), inner: (iw, ih), grid: grid) }))
                     }
                 }
             }
             if out.isEmpty { throw ZipError("인쇄할 내용이 없습니다") }
-            return out
+            let n = out.count
+            return out.enumerated().map { i, o in PrintPage(size: o.size) { c in o.draw(c); Self.edges(c, o.size, o.setup, page: i + 1, of: n, sheet: o.sheet, file: file) } }
+        }
+    }
+    /// 머리글·바닥글.
+    private static func edges(_ c: CGContext, _ size: CGSize, _ s: SheetPrintSetup, page: Int, of n: Int, sheet: String, file: String) {
+        for (t, top) in [(s.header, true), (s.footer, false)] where !t.isEmpty {
+            let p = HeaderFooter.parts(t, page: page, of: n, sheet: sheet, file: file)
+            for (k, x) in [p.left, p.center, p.right].enumerated() where !x.isEmpty {
+                for (row, line) in x.components(separatedBy: "\n").enumerated() {
+                    let l = CTLineCreateWithAttributedString(NSAttributedString(string: line, attributes: [.init(kCTFontAttributeName as String): UIFont.systemFont(ofSize: 10) as CTFont, .init(kCTForegroundColorAttributeName as String): UIColor.black.cgColor]))
+                    let w = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)), left = CGFloat(max(18, s.left)), right = size.width - CGFloat(max(18, s.right))
+                    let x = k == 0 ? left : k == 1 ? (left + right - w) / 2 : right - w
+                    let y = top ? CGFloat(max(12, s.headerAt)) + 10 + CGFloat(row) * 12 : size.height - CGFloat(max(12, s.footerAt)) + CGFloat(row) * 12
+                    c.saveGState(); c.textMatrix = CGAffineTransform(scaleX: 1, y: -1); c.textPosition = CGPoint(x: x, y: y); CTLineDraw(l, c); c.restoreGState()
+                }
+            }
         }
     }
 

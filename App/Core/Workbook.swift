@@ -66,13 +66,20 @@ enum CellRef {
 }
 
 struct CellPatch: Hashable {
-    enum Fmt: Hashable { case general, comma, percent, won, date, moreDecimals, lessDecimals }
+    enum Fmt: Hashable { case general, comma, percent, won, date, moreDecimals, lessDecimals, code(String) }
+    /// 테두리: 어느 변에(고른 범위 안에서의 자리로 푼 것), 무슨 선.
+    struct Edge: Hashable { var sides: Set<String>; var style: String?; var color: UInt32 = 0 }
     var bold: Bool?, italic: Bool?, underline: Bool?
     var color: UInt32??, fill: UInt32??
     var align: String?
     var size: Double?
     var format: Fmt?
     var border: Bool?
+    var font: String?, strike: Bool?
+    var vertical: String?, wrap: Bool?, indentBy: Int?, rotation: Int?
+    var edges: Edge?
+    /// 모든 서식을 처음으로.
+    var clear = false
 }
 
 /// 엔진이 계산해 준 수식 값.
@@ -80,10 +87,10 @@ enum CalcValue { case number(Double), text(String), bool(Bool), error(String) }
 
 /// 통합 문서(xlsx) 편집. 읽기·계산·그리기는 argosheet 엔진이 하고, 여기서는 파일 안의 XML 을 고친다.
 final class Workbook {
-    struct Sheet { let name: String; let part: String; let hidden: Bool }
+    struct Sheet: Equatable { let name: String; let part: String; let hidden: Bool }
     private(set) var package: OfficePackage
     let mainPart: String
-    let sheets: [Sheet]
+    private(set) var sheets: [Sheet]
     let date1904: Bool
 
     private struct Loaded { var doc: XDocument; var data: XNode; var rows: [Int: XNode] }
@@ -96,7 +103,9 @@ final class Workbook {
     private var made: [String: Int] = [:]
 
     private struct Change { let sheet: Int; let row: Int; let col: Int; let before: XNode?; let after: XNode? }
-    private struct Step { var cells: [Change]; var cols: (Int, XNode?, XNode?)?; var memos: (Int, [CellMemo], [CellMemo])? = nil; let cursor: (Int, Int, Int) }
+    /// 문서 통째의 앞뒤(행 넣기, 시트 추가처럼 여러 부분을 함께 바꾸는 일).
+    private struct Whole { let package: OfficePackage; let sheets: [Sheet] }
+    private struct Step { var cells: [Change]; var cols: (Int, XNode?, XNode?)?; var memos: (Int, [CellMemo], [CellMemo])? = nil; var whole: (Whole, Whole)? = nil; let cursor: (Int, Int, Int) }
     private var memoCache: [Int: [CellMemo]] = [:]
     private var memoTouched = Set<Int>()
     private var undoStack: [Step] = [], redoStack: [Step] = []
@@ -111,13 +120,38 @@ final class Workbook {
         guard let m = package.mainPart() else { throw ZipError("통합 문서 부분을 찾지 못했습니다") }
         mainPart = m
         let wb = try package.xml(m)
-        guard wb.root.local == "workbook", let list = wb.root.child("sheets") else { throw ZipError("엑셀 문서(xlsx)가 아닙니다") }
-        let rels = package.rels(m)
-        sheets = list.all("sheet").map { s in
-            Sheet(name: s.attr("name") ?? "?", part: s.prefixedAttr("id").flatMap { rels[$0]?.target } ?? "", hidden: (s.attr("state") ?? "visible") != "visible")
-        }
+        guard wb.root.local == "workbook", wb.root.child("sheets") != nil else { throw ZipError("엑셀 문서(xlsx)가 아닙니다") }
+        sheets = Self.list(package, m)
         date1904 = ["1", "true"].contains(wb.root.child("workbookPr")?.attr("date1904") ?? "")
         stylesPart = package.related(m, "styles")
+    }
+
+    private static func list(_ p: OfficePackage, _ m: String) -> [Sheet] {
+        let rels = p.rels(m)
+        return ((try? p.xml(m))?.root.child("sheets")?.all("sheet") ?? []).map { s in
+            Sheet(name: s.attr("name") ?? "?", part: s.prefixedAttr("id").flatMap { rels[$0]?.target } ?? "", hidden: (s.attr("state") ?? "visible") != "visible")
+        }
+    }
+
+    /// 지금까지 고친 것을 모두 담은 꾸러미를 만들어 바꾸고, 다시 읽는다. 되돌리면 통째로 되돌아간다.
+    func restructure(_ cursor: (Int, Int, Int), _ f: (inout OfficePackage) throws -> Void) throws {
+        let base = try flushed()
+        var next = base
+        try f(&next)
+        try recalcOnLoad(&next)
+        let before = Whole(package: base, sheets: sheets), after = Whole(package: next, sheets: Self.list(next, mainPart))
+        guard after.sheets.contains(where: { !$0.hidden }) else { throw ZipError("보이는 시트가 하나는 있어야 합니다") }
+        load(after)
+        push(Step(cells: [], cols: nil, whole: (before, after), cursor: cursor))
+    }
+    private func load(_ w: Whole) {
+        package = w.package; sheets = w.sheets
+        loaded = [:]; touched = []; strings = nil; styles = nil; stylesTouched = false; made = [:]; memoCache = [:]; memoTouched = []
+        stylesPart = package.related(mainPart, "styles")
+    }
+    private func push(_ st: Step) {
+        undoStack.append(st); if undoStack.count > 200 { undoStack.removeFirst(); if !history.isEmpty { history.removeFirst() } }
+        redoStack = []; future = []; history.append(revision); counter += 1; revision = counter
     }
 
     var isDirty: Bool { revision != savedRevision }
@@ -377,6 +411,47 @@ final class Workbook {
             } }
         }
     }
+    /// 칸마다 다른 서식을 한 번에(범위의 바깥 테두리 등).
+    func format(_ s: Int, _ cells: [(row: Int, col: Int, patch: CellPatch)], cursor: (Int, Int, Int)) throws {
+        guard cells.count <= 20_000 else { throw ZipError("한 번에 2만 칸까지만 꾸밀 수 있습니다(\(cells.count)칸)") }
+        try step(cursor) {
+            for e in cells {
+                try change(s, e.row, e.col) { old in
+                    let n = try old?.copy() ?? XNode(sheet(s).data.prefix + "c", [("r", CellRef.name(e.row, e.col))])
+                    n.set("s", String(try restyle(Int(old?.attr("s") ?? styleOfColumnOrRow(s, e.row, e.col) ?? "0") ?? 0, e.patch)))
+                    return n
+                }
+            }
+        }
+    }
+    /// 서식만 옮겨 바른다(서식 복사).
+    func brush(_ s: Int, _ cells: [(row: Int, col: Int, style: String)], cursor: (Int, Int, Int)) throws {
+        try step(cursor) {
+            for e in cells {
+                try change(s, e.row, e.col) { old in
+                    let n = try old?.copy() ?? XNode(sheet(s).data.prefix + "c", [("r", CellRef.name(e.row, e.col))])
+                    n.set("s", e.style == "0" ? nil : e.style)
+                    return n.children.isEmpty && n.attr("s") == nil ? nil : n
+                }
+            }
+        }
+    }
+    /// 칸을 통째로 바꿔 놓는다(정렬·중복 지우기). 수식은 옮긴 만큼 참조가 따라간다.
+    func move(_ s: Int, _ cells: [(row: Int, col: Int, from: (row: Int, col: Int)?)], cursor: (Int, Int, Int)) throws {
+        guard cells.count <= 100_000 else { throw ZipError("한 번에 10만 칸까지만 옮길 수 있습니다") }
+        for e in cells { if let f = try node(s, e.row, e.col)?.child("f"), f.attr("t") == "array" { throw ZipError("배열 수식이 든 범위는 옮길 수 없습니다") } }
+        // 읽기를 다 끝낸 뒤에 쓴다.
+        let got: [(Int, Int, XNode?)] = try cells.map { e in
+            guard let f = e.from, let old = try node(s, f.row, f.col) else { return (e.row, e.col, nil) }
+            let n = old.copy(); n.set("r", CellRef.name(e.row, e.col))
+            if old.child("f") != nil {
+                let t = String(try editText(s, f.row, f.col).dropFirst())
+                n.children = n.children.map { $0.local == "f" ? XNode($0.name, [], [XNode(text: CellRef.shift(t, dr: e.row - f.row, dc: e.col - f.col))]) : $0 }
+            }
+            return (e.row, e.col, n)
+        }
+        try step(cursor) { for (r, c, n) in got { try change(s, r, c) { _ in n } } }
+    }
     private func step(_ cursor: (Int, Int, Int), _ f: () throws -> Void) throws {
         current = []
         do { try f() } catch {
@@ -385,15 +460,17 @@ final class Workbook {
             throw error
         }
         guard !current.isEmpty else { return }
-        undoStack.append(Step(cells: current, cols: nil, cursor: cursor)); if undoStack.count > 200 { undoStack.removeFirst(); if !history.isEmpty { history.removeFirst() } }
-        redoStack = []; future = []
+        push(Step(cells: current, cols: nil, cursor: cursor))
         current = []
-        history.append(revision); counter += 1; revision = counter
     }
 
     /// 되돌리고, 그때의 커서(시트, 행, 열)를 돌려준다.
     func undo() -> (Int, Int, Int)? {
-        guard let st = undoStack.popLast() else { return nil }
+        guard var st = undoStack.popLast() else { return nil }
+        if let w = st.whole {
+            // 그 뒤에 만든 서식까지 담아 두어야 다시 하기에서 서식 번호가 맞는다.
+            st.whole = (w.0, (try? Whole(package: flushed(), sheets: sheets)) ?? w.1); load(w.0)
+        }
         for c in st.cells.reversed() { try? place(c.sheet, c.row, c.col, c.before) }
         if let (s, before, _) = st.cols { putCols(s, before) }
         if let (s, before, _) = st.memos { memoCache[s] = before; memoTouched.insert(s) }
@@ -401,7 +478,8 @@ final class Workbook {
         return st.cursor
     }
     func redo() -> (Int, Int, Int)? {
-        guard let st = redoStack.popLast() else { return nil }
+        guard var st = redoStack.popLast() else { return nil }
+        if let w = st.whole { st.whole = ((try? Whole(package: flushed(), sheets: sheets)) ?? w.0, w.1); load(w.1) }
         for c in st.cells { try? place(c.sheet, c.row, c.col, c.after) }
         if let (s, _, after) = st.cols { putCols(s, after) }
         if let (s, _, after) = st.memos { memoCache[s] = after; memoTouched.insert(s) }
@@ -417,9 +495,15 @@ final class Workbook {
     }
     func setMemos(_ s: Int, _ list: [CellMemo], at cursor: (Int, Int, Int)) {
         let l = list.sorted { ($0.row, $0.col) < ($1.row, $1.col) }
-        undoStack.append(Step(cells: [], cols: nil, memos: (s, memos(s), l), cursor: cursor)); if undoStack.count > 200 { undoStack.removeFirst(); if !history.isEmpty { history.removeFirst() } }
+        push(Step(cells: [], cols: nil, memos: (s, memos(s), l), cursor: cursor))
         memoCache[s] = l; memoTouched.insert(s)
-        redoStack = []; future = []; history.append(revision); counter += 1; revision = counter
+    }
+
+    /// 통째로 바꾼 일에 이어 메모 자리를 맞춘다. 되돌리기 한 번에 함께 되돌아간다.
+    func replaceMemos(_ s: Int, _ l: [CellMemo]) {
+        memoCache[s] = l; memoTouched.insert(s)
+        guard let st = undoStack.last, let w = st.whole, let p = try? flushed() else { return }
+        undoStack[undoStack.count - 1].whole = (w.0, Whole(package: p, sheets: sheets))
     }
 
     // MARK: 열 너비
@@ -451,8 +535,7 @@ final class Workbook {
         out.sort { (Int($0.attr("min") ?? "") ?? 0) < (Int($1.attr("min") ?? "") ?? 0) }
         let new = XNode(q + "cols", [], out)
         putCols(s, new)
-        undoStack.append(Step(cells: [], cols: (s, old, new), cursor: cursor))
-        redoStack = []; future = []; history.append(revision); counter += 1; revision = counter
+        push(Step(cells: [], cols: (s, old, new), cursor: cursor))
     }
 
     // MARK: 서식
@@ -475,11 +558,18 @@ final class Workbook {
             ?? ((15...17).contains(id) || (27...36).contains(id) || (50...58).contains(id) ? "yyyy-mm-dd" : "#")
     }
     /// 지금 서식(도구 막대 켜짐 표시용).
-    func look(_ s: Int, _ row: Int, _ col: Int) -> (bold: Bool, italic: Bool, underline: Bool, align: String) {
-        guard let x = (try? node(s, row, col)).flatMap({ $0 })?.attr("s").flatMap(Int.init).flatMap(xf) else { return (false, false, false, "") }
-        let fonts = styles?.root.child("fonts")?.all("font") ?? []
-        let f = x.attr("fontId").flatMap(Int.init).flatMap { fonts.indices.contains($0) ? fonts[$0] : nil }
-        return (Num.on(f?.child("b")) ?? false, Num.on(f?.child("i")) ?? false, f?.child("u") != nil, x.child("alignment")?.attr("horizontal") ?? "")
+    struct Look { var bold = false, italic = false, underline = false, strike = false, wrap = false; var align = "", vertical = "", font = "", size = 11.0; var rotation = 0 }
+    func look(_ s: Int, _ row: Int, _ col: Int) -> Look {
+        var l = Look()
+        let fonts = (try? loadStyles())?.root.child("fonts")?.all("font") ?? []
+        let id = (try? node(s, row, col)).flatMap { $0 }?.attr("s") ?? styleOfColumnOrRow(s, row, col)
+        let x = id.flatMap(Int.init).flatMap(xf) ?? xf(0)
+        let k = x?.attr("fontId").flatMap(Int.init) ?? 0, f = fonts.indices.contains(k) ? fonts[k] : nil
+        l.bold = Num.on(f?.child("b")) ?? false; l.italic = Num.on(f?.child("i")) ?? false; l.underline = f?.child("u") != nil; l.strike = Num.on(f?.child("strike")) ?? false
+        l.font = f?.child("name")?.attr("val") ?? ""; l.size = f?.child("sz")?.attr("val").flatMap(Double.init) ?? 11
+        let a = x?.child("alignment")
+        l.align = a?.attr("horizontal") ?? ""; l.vertical = a?.attr("vertical") ?? ""; l.wrap = ["1", "true"].contains(a?.attr("wrapText") ?? ""); l.rotation = a?.attr("textRotation").flatMap(Int.init) ?? 0
+        return l
     }
 
     private func restyle(_ base: Int, _ p: CellPatch) throws -> Int {
@@ -488,7 +578,7 @@ final class Workbook {
         let doc = try loadStyles()
         let root = doc.root, q = root.prefix
         guard let xfs = root.child("cellXfs") else { throw ZipError("서식 표가 없습니다") }
-        let x = (xf(base) ?? XNode(q + "xf", [("numFmtId", "0"), ("fontId", "0"), ("fillId", "0"), ("borderId", "0"), ("xfId", "0")])).copy()
+        let x = (xf(p.clear ? 0 : base) ?? XNode(q + "xf", [("numFmtId", "0"), ("fontId", "0"), ("fillId", "0"), ("borderId", "0"), ("xfId", "0")])).copy()
         func append(_ list: String, _ n: XNode) -> Int {
             guard let i = root.children.firstIndex(where: { $0.local == list }) else { return 0 }
             let l = root.children[i].with(children: root.children[i].elements + [n])
@@ -496,7 +586,7 @@ final class Workbook {
             root.children[i] = l
             return l.children.count - 1
         }
-        if p.bold != nil || p.italic != nil || p.underline != nil || p.color != nil || p.size != nil {
+        if p.bold != nil || p.italic != nil || p.underline != nil || p.color != nil || p.size != nil || p.font != nil || p.strike != nil {
             let fonts = root.child("fonts")?.all("font") ?? []
             let i = x.attr("fontId").flatMap(Int.init) ?? 0
             let f = fonts.indices.contains(i) ? fonts[i].copy() : XNode(q + "font", [], [XNode(q + "sz", [("val", "11")])])
@@ -505,7 +595,11 @@ final class Workbook {
                 f.children.removeAll { $0.local == n }
                 if v { f.children.insert(XNode(q + n), at: 0) }
             }
-            flag("u", p.underline); flag("i", p.italic); flag("b", p.bold)
+            flag("strike", p.strike); flag("u", p.underline); flag("i", p.italic); flag("b", p.bold)
+            if let n = p.font {
+                f.children.removeAll { ["name", "family", "charset", "scheme"].contains($0.local) }
+                f.children.append(XNode(q + "name", [("val", n)]))
+            }
             if let c = p.color {
                 f.children.removeAll { $0.local == "color" }
                 if let c { f.children.insert(XNode(q + "color", [("rgb", "FF" + Num.hex(c))]), at: f.children.firstIndex { ["name", "family", "charset", "scheme"].contains($0.local) } ?? f.children.count) }
@@ -529,9 +623,27 @@ final class Workbook {
             } else { id = 0 }
             x.set("borderId", String(id)); x.set("applyBorder", "1")
         }
-        if let a = p.align {
+        if let e = p.edges {
+            let all = root.child("borders")?.all("border") ?? [], i = x.attr("borderId").flatMap(Int.init) ?? 0
+            let b = all.indices.contains(i) ? all[i] : XNode(q + "border")
+            let kids = ["left", "right", "top", "bottom", "diagonal"].map { n -> XNode in
+                guard e.sides.contains(n) else { return b.child(n) ?? XNode(q + n) }
+                guard let st = e.style else { return XNode(q + n) }
+                return XNode(q + n, [("style", st)], [XNode(q + "color", [("rgb", "FF" + Num.hex(e.color))])])
+            }
+            x.set("borderId", String(append("borders", XNode(q + "border", b.attrs.map { ($0.name, $0.value) }, kids)))); x.set("applyBorder", "1")
+        }
+        if p.align != nil || p.vertical != nil || p.wrap != nil || p.indentBy != nil || p.rotation != nil {
             let old = x.child("alignment")?.copy() ?? XNode(q + "alignment")
-            old.set("horizontal", a.isEmpty ? nil : a)
+            if let a = p.align { old.set("horizontal", a.isEmpty ? nil : a); if !["left", "right", "distributed"].contains(a) { old.set("indent", nil) } }
+            if let v = p.vertical { old.set("vertical", v.isEmpty ? nil : v) }
+            if let w = p.wrap { old.set("wrapText", w ? "1" : nil) }
+            if let r = p.rotation { old.set("textRotation", r == 0 ? nil : String(r)) }
+            if let d = p.indentBy {
+                let n = max(0, min(15, (old.attr("indent").flatMap(Int.init) ?? 0) + d))
+                old.set("indent", n == 0 ? nil : String(n))
+                if n > 0, !["left", "right", "distributed"].contains(old.attr("horizontal") ?? "") { old.set("horizontal", "left") }
+            }
             x.children.removeAll { $0.local == "alignment" }
             x.children.insert(old, at: 0); x.set("applyAlignment", "1")
         }
@@ -544,6 +656,7 @@ final class Workbook {
             case .percent: id = 9
             case .won: code = "\"₩\"#,##0"
             case .date: code = "yyyy-mm-dd"
+            case .code(let c): code = c
             case .moreDecimals, .lessDecimals:
                 var c = cur == "General" ? "0" : cur.components(separatedBy: ";")[0]
                 if let r = c.range(of: "\\.0+", options: .regularExpression) {
@@ -575,7 +688,8 @@ final class Workbook {
 
     /// 엔진이 다시 읽을 바이트. value 를 주면(저장할 때) 수식 칸에 계산값도 적는다 —
     /// 다시 계산하지 않는 프로그램(휴대폰 미리보기 등)에서도 새 값이 보이게.
-    func serialized(value: ((Int, Int, Int) -> CalcValue?)? = nil, force: Bool = false) throws -> Data {
+    func serialized(value: ((Int, Int, Int) -> CalcValue?)? = nil, force: Bool = false) throws -> Data { try flushed(value: value, force: force).zip.serialized() }
+    private func flushed(value: ((Int, Int, Int) -> CalcValue?)? = nil, force: Bool = false) throws -> OfficePackage {
         var out = package
         if value != nil, force || !touched.isEmpty {
             for i in sheets.indices where !sheets[i].part.isEmpty {
@@ -624,25 +738,27 @@ final class Workbook {
             try out.zip.write(sheets[i].part, l.doc.data())
         }
         if stylesTouched, let s = styles, let p = stylesPart { try out.zip.write(p, s.data()) }
-        if !touched.isEmpty {
-            // 계산 순서표는 지우고, 엑셀이 열 때 다시 계산하게 한다.
-            for (id, r) in out.rels(mainPart) where r.type == "calcChain" {
-                out.zip.remove(r.target); try out.removeRel(mainPart, id: id); try out.setContentType(r.target, nil)
-            }
-            var wb = try out.xml(mainPart)
-            let old = wb.root.child("calcPr")
-            let pr = old?.copy() ?? XNode(wb.root.prefix + "calcPr")
-            pr.set("fullCalcOnLoad", "1")
-            if old != nil { wb.root = wb.root.with(children: wb.root.children.map { $0 === old ? pr : $0 }) }
-            else {
-                let after = ["oleSize", "customWorkbookViews", "pivotCaches", "smartTagPr", "smartTagTypes", "webPublishing", "fileRecoveryPr", "webPublishObjects", "extLst"]
-                var kids = wb.root.children
-                kids.insert(pr, at: kids.firstIndex { after.contains($0.local) } ?? kids.count)
-                wb.root = wb.root.with(children: kids)
-            }
-            try out.zip.write(mainPart, wb.data())
+        if !touched.isEmpty { try recalcOnLoad(&out) }
+        return out
+    }
+
+    private func recalcOnLoad(_ out: inout OfficePackage) throws {
+        // 계산 순서표는 지우고, 엑셀이 열 때 다시 계산하게 한다.
+        for (id, r) in out.rels(mainPart) where r.type == "calcChain" {
+            out.zip.remove(r.target); try out.removeRel(mainPart, id: id); try out.setContentType(r.target, nil)
         }
-        return out.zip.serialized()
+        var wb = try out.xml(mainPart)
+        let old = wb.root.child("calcPr")
+        let pr = old?.copy() ?? XNode(wb.root.prefix + "calcPr")
+        pr.set("fullCalcOnLoad", "1")
+        if old != nil { wb.root = wb.root.with(children: wb.root.children.map { $0 === old ? pr : $0 }) }
+        else {
+            let after = ["oleSize", "customWorkbookViews", "pivotCaches", "smartTagPr", "smartTagTypes", "webPublishing", "fileRecoveryPr", "webPublishObjects", "extLst"]
+            var kids = wb.root.children
+            kids.insert(pr, at: kids.firstIndex { after.contains($0.local) } ?? kids.count)
+            wb.root = wb.root.with(children: kids)
+        }
+        try out.zip.write(mainPart, wb.data())
     }
 
     /// 저장 검증: 시트마다 칸 수와 내용 지문.

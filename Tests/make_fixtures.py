@@ -82,3 +82,14 @@ for k in range(80):
     s = p.slides.add_slide(p.slide_layouts[1]); s.shapes.title.text = f"{k + 1}번 슬라이드"; s.placeholders[1].text = "큰 발표 문서 시험"
     s.shapes.add_picture(io.BytesIO(b.getvalue()), I(8), I(4), I(4))
 p.save(f"{out}/2-big.pptx")
+
+# 새 기능 시험용
+im = Image.new("RGB", (400, 240), (240, 180, 60)); im.paste((30, 90, 160), (60, 50, 340, 190)); im.save(f"{out}/6-pic.png")
+w = openpyxl.Workbook(); s = w.active; s.title = "판매"
+s.append(["이름", "지역", "수량", "단가", "금액"])
+for i, r in enumerate([("가위", "서울", 12, 3000), ("풀", "부산", 50, 1200), ("종이", "서울", 200, 45.5), ("자", "대구", 7, 2500), ("풀", "부산", 50, 1200), ("칼", "광주", 31, 4100)], 2): s.append([*r, f"=C{i}*D{i}"])
+s.append(["합계", None, "=SUM(C2:C7)", None, "=SUM(E2:E7)"])
+s["G1"] = "가,나,다"; s["G2"] = "라,마,바"
+w.create_sheet("참조")["A1"] = "=판매!E8"
+w.save(f"{out}/4-ops.xlsx")
+open(f"{out}/5-list.csv", "w", encoding="cp949").write('번호,이름,금액\r\n1,"홍, 길동",1200\r\n2,김철수,3400\r\n')
