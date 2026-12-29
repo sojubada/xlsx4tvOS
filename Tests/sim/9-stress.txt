@@ -1,0 +1,1048 @@
+# 하위 메뉴를 되풀이해 여닫는다. 2026-12-29 전체 시험에서 하위 메뉴가 뜬 직후 앱이 한 번 멈췄다. 평소에는 돌리지 않는다.
+until 새 문서
+tap 이 기기
+until 4-ops
+tap 4-ops
+until 가위
+wait 1.5
+at C2
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
+rmenu
+tap 정렬·필터
+expect 오름차순
+key esc
+rmenu
+tap 숫자 모양
+expect 백분율
+key esc
