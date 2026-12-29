@@ -19,6 +19,8 @@ tap 127.0.0.1
 until 원격 시험.xlsx
 tap 원격 시험
 until 인건비
+# 화면이 다 바뀌기 전에 누른 키는 버려진다
+wait 1.2
 key ctrl+g
 wait 0.8
 field 0 A12
