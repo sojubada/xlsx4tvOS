@@ -19,6 +19,7 @@ final class SheetViewController: EditorViewController {
     private var drag: (index: Int, from: CGPoint)?
     var lastObjectTap = 0.0
     var clip: (cells: [[Workbook.Clip]], cut: Bool, sheet: Int)?
+    var clipText: String?
     /// 3m 거리에서 읽히는 크기(2.75)를 100% 로 친다.
     static let steps: [CGFloat] = [1, 1.3, 1.6, 2, 2.35, 2.75, 3.25, 3.9, 4.6]
     var zoomStep = 5
@@ -406,9 +407,12 @@ final class SheetViewController: EditorViewController {
         let cells = s.rows.map { r in s.cols.map { c in Workbook.Clip(row: r, col: c, text: (try? wb.editText(grid.sheet, r, c)) ?? "", style: wb.style(grid.sheet, r, c)) } }
         clip = (cells, cut, grid.sheet)
         AppClipboard.set(text: s.rows.map { r in s.cols.map { c in grid.book.cellInfo(sheet: grid.sheet, row: r, col: c).map { sheetString($0.display_text) } ?? "" }.joined(separator: "\t") }.joined(separator: "\n"), owner: self)
+        clipText = AppClipboard.text
         toast(cut ? "오려 두었습니다" : "복사했습니다")
     }
     func pasteCells() {
+        // 칸을 복사한 뒤에 글을 따로 복사했으면 그 글을 붙인다.
+        if clip != nil, AppClipboard.text != clipText { clip = nil }
         guard let k = clip, let f = k.cells.first?.first else {
             guard let t = AppClipboard.text else { return }
             let s = grid.selection
@@ -601,19 +605,59 @@ final class SheetViewController: EditorViewController {
     override func contentWheel(_ n: Int, _ p: CGPoint) { grid.scroll(dx: 0, dy: CGFloat(-n) * 100) }
     override func contentPan(_ dx: CGFloat) { grid.scroll(dx: dx, dy: 0) }
     override func contentSecondary(_ p: CGPoint) {
-        commitEditing()
+        let t = stage.convert(p, to: tabs)
+        if tabs.bounds.contains(t) { commitEditing(); if let i = tabs.hit(t) { go(i) }; return submenu("시트") }
         let g = stage.convert(p, to: grid)
+        // 글을 고치는 칸 안이면 그 글의 메뉴.
+        if let e = editor, e.view.bounds.contains(grid.convert(g, to: e.view)) { popMenu("", nil, e.view.editItems); return }
+        commitEditing()
+        if let h = grid.header(at: g) {
+            let s = grid.selection
+            if let r = h.row, !(s.rows.contains(r) && s.cols.count >= grid.lastUsed.col) { grid.select(rows: r...r, cols: 1...max(1, grid.lastUsed.col)) }
+            if let c = h.col, !(s.cols.contains(c) && s.rows.count >= grid.lastUsed.row) { grid.select(rows: 1...max(1, grid.lastUsed.row), cols: c...c) }
+            refresh(); return headerMenu(row: h.row != nil)
+        }
+        if let i = object(at: grid.sheetPoint(g)) { selectObject(i); editObject(i); return }
+        if picked != nil { picked = nil; grid.object = nil }
         if let c = grid.cell(at: g) { let s = grid.selection; if !(s.rows.contains(c.row) && s.cols.contains(c.col)) { grid.select(c, show: false) } }
-        var l: [(String, () -> Void)] = [("복사", { self.copyCells(cut: false) }), ("오려 두기", { self.copyCells(cut: true) })]
-        if clip != nil || AppClipboard.text != nil { l.append(("붙이기", { self.pasteCells() })) }
-        l += memoMenuItems
-        func add(_ t: String, _ f: @escaping () -> Void) { l.append((t, f)) }
-        add("고치기") { self.beginEditing(self.raw(self.grid.cursor)); self.editorIsFull() }
-        add("지우기") { self.clearCells() }
-        add("행·열 넣기와 지우기") { self.rowColMenu() }
-        add("정렬·필터") { self.sortMenu() }
-        add("모든 기능") { self.showCommands() }
-        choose(addr.text ?? "", nil, l)
+        cellMenu()
+    }
+    private var clipItems: [MenuItem] {
+        let has = clip != nil || AppClipboard.text != nil
+        return [MenuItem("오려 두기", icon: "ic.ed.cut", hint: "Ctrl+X") { self.copyCells(cut: true) }, MenuItem("복사", icon: "ic.ed.copy", hint: "Ctrl+C") { self.copyCells(cut: false) },
+                MenuItem("붙이기", icon: "ic.ed.paste", hint: "Ctrl+V", enabled: has) { self.pasteCells() }, MenuItem("골라 붙이기", icon: "ic.ed.pastefmt", hint: "▸", enabled: clip != nil) { self.pasteSpecial() }, .line]
+    }
+    func cellMenu() {
+        var l = clipItems
+        l += [MenuItem("고치기", icon: "ic.st.edit", hint: "F2") { self.beginEditing(self.raw(self.grid.cursor)); self.editorIsFull() }, MenuItem("내용 지우기", icon: "ic.ed.erase", hint: "Delete") { self.clearCells() },
+              MenuItem("행·열 넣기와 지우기", icon: "ic.tb.rowadd", hint: "▸") { self.rowColMenu() }, MenuItem("정렬·필터", icon: "ic.tb.sort", hint: "▸") { self.sortMenu() }, .line]
+        l += [MenuItem("숫자 모양", icon: "ic.tb.formula", hint: "▸") { self.pickFormat() }, MenuItem("칸 색", icon: "ic.tb.fill") { self.pickColor(fill: true) }, MenuItem("글자 색", icon: "ic.ch.color") { self.pickColor(fill: false) },
+              MenuItem("칸 합치기·나누기", icon: "ic.tb.merge") { self.mergeCells() }, .line]
+        l += memoRows + [MenuItem("모든 기능", icon: "ic.ap.menu", hint: "F8") { self.showCommands() }]
+        popMenu(addr.text ?? "", nil, l)
+    }
+    /// 행·열 머리글 위.
+    private func headerMenu(row: Bool) {
+        let n = row ? "행" : "열"
+        popMenu("", nil, clipItems + [
+            MenuItem(row ? "위에 행 넣기" : "왼쪽에 열 넣기", icon: row ? "ic.tb.rowadd" : "ic.tb.coladd") { self.slide(row: row, insert: true) }, MenuItem("\(n) 지우기", icon: row ? "ic.tb.rowdel" : "ic.tb.coldel") { self.slide(row: row, insert: false) }, MenuItem("내용 지우기", icon: "ic.ed.erase", hint: "Delete") { self.clearCells() }, .line,
+            MenuItem(row ? "행 높이" : "열 너비", icon: "ic.tb.cellsize") { self.runCommand(self.commandGroups.first { $0.items.contains { $0.title == (row ? "행 높이" : "열 너비") } }?.title ?? "", row ? "행 높이" : "열 너비") },
+            MenuItem("\(n) 숨기기") { self.runCommand(self.commandGroups.first { $0.items.contains { $0.title == n + " 숨기기" } }?.title ?? "", n + " 숨기기") },
+            MenuItem("숨긴 \(n) 보이기") { self.runCommand(self.commandGroups.first { $0.items.contains { $0.title == "숨긴 \(n) 보이기" } }?.title ?? "", "숨긴 \(n) 보이기") },
+        ] + (row ? [] : [.line, MenuItem("정렬·필터", icon: "ic.tb.sort", hint: "▸") { self.sortMenu() }]))
+    }
+    override func testPoint(_ p: String) -> CGPoint? {
+        let k = p.split(separator: ":").map(String.init), n = k.count > 1 ? Int(k[1]) ?? 1 : 1
+        switch k.first {
+        case "행": let r = grid.rect(.init(row: n, col: 1), .init(row: n, col: 1)); return grid.convert(CGPoint(x: 12, y: r.midY), to: nil)
+        case "열": let r = grid.rect(.init(row: 1, col: n), .init(row: 1, col: n)); return grid.convert(CGPoint(x: r.midX, y: 10), to: nil)
+        case "탭": return stride(from: CGFloat(4), to: tabs.bounds.width, by: 8).map { CGPoint(x: $0 + 8, y: 12) }.first { tabs.hit($0) == n - 1 }.map { tabs.convert($0, to: nil) }
+        default: return nil
+        }
+    }
+    override var popAnchor: CGRect? {
+        if let i = picked, objects.indices.contains(i), let o = grid.object { return grid.convert(o, to: nil) }
+        let c = grid.cursor, r = grid.rect(c, c); return grid.window == nil || !grid.bounds.intersects(r) ? nil : grid.convert(r, to: nil)
     }
 }
 extension GridView: AutopilotReadable {
