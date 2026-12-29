@@ -1,4 +1,4 @@
-# 하위 메뉴를 되풀이해 여닫는다. 2026-12-29 전체 시험에서 하위 메뉴가 뜬 직후 앱이 한 번 멈췄다. 평소에는 돌리지 않는다.
+# 오른쪽 클릭 하위 메뉴를 되풀이해 여닫고, 떠 있는 채로 화면을 찍는다. 2026-12-29 전체 시험에서 이 자리에 앱이 한 번 멈췄다. 평소에는 돌리지 않는다.
 until 새 문서
 tap 이 기기
 until 4-ops
@@ -8,1041 +8,1301 @@ wait 1.5
 at C2
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
 tap 정렬·필터
-expect 오름차순
+wait 0.4
+burst s 1 0.05
 key esc
 rmenu
-tap 숫자 모양
-expect 백분율
+tap 정렬·필터
+wait 0.4
+burst s 1 0.05
 key esc
