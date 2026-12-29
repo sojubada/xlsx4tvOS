@@ -67,7 +67,7 @@ extension SheetViewController {
             Command("행 높이") { self.askHeight() }, Command("열 너비") { self.askWidth() },
             Command("행 높이 자동") { self.act("행 높이") { try self.wb.rowHeight(s, a.rows, nil, cursor: self.here) } }, Command("열 너비를 내용에 맞추기") { self.fitWidths() },
             Command("행 숨기기") { self.act("행 숨기기") { try self.wb.hide(s, rows: a.rows, true, cursor: self.here) } }, Command("열 숨기기") { self.act("열 숨기기") { try self.wb.hide(s, cols: a.cols, true, cursor: self.here) } },
-            Command("숨긴 행 보이기") { self.act("행 보이기") { try self.wb.hide(s, rows: (many ? a.rows : 1...CellRef.maxRow), false, cursor: self.here) } }, Command("숨긴 열 보이기") { self.act("열 보이기") { try self.wb.hide(s, cols: (many ? a.cols : 1...max(1, self.grid.lastUsed.col)), false, cursor: self.here) } },
+            Command("숨긴 행 보이기") { self.act("행 보이기") { try self.wb.hide(s, rows: (many ? self.grid.rowsWithHidden(a.rows) : 1...CellRef.maxRow), false, cursor: self.here) } }, Command("숨긴 열 보이기") { self.act("열 보이기") { try self.wb.hide(s, cols: (many ? self.grid.colsWithHidden(a.cols) : 1...max(1, self.grid.lastUsed.col)), false, cursor: self.here) } },
         ]))
         let edit = CommandGroup(title: "편집", icon: "ic.ed.paste", items: [Command]([
             Command("위에 행 넣기", hint: "\(a.rows.count)행") { self.slide(row: true, insert: true) }, Command("왼쪽에 열 넣기", hint: "\(a.cols.count)열") { self.slide(row: false, insert: true) },

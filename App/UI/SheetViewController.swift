@@ -656,7 +656,7 @@ final class SheetViewController: EditorViewController {
         }
     }
     override var popAnchor: CGRect? {
-        if let i = picked, objects.indices.contains(i), let o = grid.object { return grid.convert(o, to: nil) }
+        if let i = picked, objects.indices.contains(i), let o = grid.object { return grid.convert(grid.viewRect(o), to: nil) }
         let c = grid.cursor, r = grid.rect(c, c); return grid.window == nil || !grid.bounds.intersects(r) ? nil : grid.convert(r, to: nil)
     }
 }

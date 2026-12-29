@@ -91,6 +91,19 @@ final class GridView: UIView {
         let y0 = sy(rowY[a.row - 1], frozen: a.row <= fr), y1 = sy(rowY[min(b.row, rows)], frozen: b.row <= fr)
         return CGRect(x: x0, y: y0, width: max(0, x1 - x0), height: max(0, y1 - y0))
     }
+    /// 시트 자리의 사각형이 화면에서 놓인 곳(sheetPoint 의 반대).
+    func viewRect(_ o: CGRect) -> CGRect {
+        CGRect(x: sx(o.minX, frozen: o.minX < frozenW), y: sy(o.minY, frozen: o.minY < frozenH), width: o.width * zoom, height: o.height * zoom)
+    }
+    /// 바로 옆에 붙은 숨긴 줄까지. 숨긴 줄은 고를 수 없으므로 '숨긴 행·열 보이기'가 이것을 쓴다.
+    private func reach(_ r: ClosedRange<Int>, _ edge: [CGFloat], _ n: Int) -> ClosedRange<Int> {
+        var lo = r.lowerBound, hi = min(n, r.upperBound)
+        while lo > 1, lo - 1 < edge.count, edge[lo - 1] == edge[lo - 2] { lo -= 1 }
+        while hi < n, hi + 1 < edge.count, edge[hi + 1] == edge[hi] { hi += 1 }
+        return lo...max(lo, hi)
+    }
+    func rowsWithHidden(_ r: ClosedRange<Int>) -> ClosedRange<Int> { reach(r, rowY, rows) }
+    func colsWithHidden(_ r: ClosedRange<Int>) -> ClosedRange<Int> { reach(r, colX, cols) }
     var cursorRect: CGRect { let m = merge(cursor) ?? (cursor, cursor); return rect(m.0, m.1) }
     private static func find(_ a: [CGFloat], _ v: CGFloat) -> Int {
         // a[k-1] <= v < a[k] 인 k. 너비 0(숨긴 줄)은 건너뛴다.
