@@ -20,7 +20,8 @@ phold
 expect 정렬·필터
 wait 0.5
 shot 03-menu
-pointto 취소
+# 메뉴 밖을 누르면 닫힌다
+point 1500 900
 shot 03b-cancel
 pclick
 wait 0.8
